@@ -59,7 +59,7 @@ class DatabaseSchemaTest extends TestCase
         }
     }
 
-    public function test_domain_schema_defines_thirty_four_foreign_keys(): void
+    public function test_domain_schema_defines_expected_foreign_keys(): void
     {
         $domainTables = array_merge(self::SOFT_DELETE_TABLES, self::IMMUTABLE_TABLES);
         $placeholders = implode(', ', array_fill(0, count($domainTables), '?'));
@@ -73,7 +73,8 @@ class DatabaseSchemaTest extends TestCase
             $domainTables
         );
 
-        $this->assertSame(34, (int) $fkCount->total);
+        // 34 core FKs from v1.3 matrix + categories.parent_id for hierarchical subcategories.
+        $this->assertSame(35, (int) $fkCount->total);
     }
 
     public function test_unique_sku_is_protected_even_when_soft_deleted(): void
@@ -116,16 +117,15 @@ class DatabaseSchemaTest extends TestCase
         $categoryId = $this->createCategory();
         $unitId = $this->createUnit();
         $itemId = $this->createItem($categoryId, $unitId, 'SKU-LTP-01', 'SERIALIZED');
-        $assetId = $this->createAsset($itemId, $locationId, 'AST-001');
+        $assetId = $this->createAsset($itemId, $locationId, $userId, 'AST-001');
 
         $firstAssignmentId = DB::table('asset_assignments')->insertGetId([
             'asset_id' => $assetId,
             'employee_id' => $employeeOneId,
-            'location_id' => $locationId,
-            'assigned_by' => $userId,
-            'assigned_at' => now(),
+            'assigned_by_user_id' => $userId,
+            'issued_at' => now(),
             'returned_at' => null,
-            'condition_on_assign' => 'GOOD',
+            'issue_condition' => 'GOOD',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -136,11 +136,10 @@ class DatabaseSchemaTest extends TestCase
             DB::table('asset_assignments')->insert([
                 'asset_id' => $assetId,
                 'employee_id' => $employeeTwoId,
-                'location_id' => $locationId,
-                'assigned_by' => $userId,
-                'assigned_at' => now(),
+                'assigned_by_user_id' => $userId,
+                'issued_at' => now(),
                 'returned_at' => null,
-                'condition_on_assign' => 'GOOD',
+                'issue_condition' => 'GOOD',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -155,19 +154,18 @@ class DatabaseSchemaTest extends TestCase
             ->where('id', $firstAssignmentId)
             ->update([
                 'returned_at' => now(),
-                'returned_by' => $userId,
-                'condition_on_return' => 'GOOD',
+                'returned_by_user_id' => $userId,
+                'return_condition' => 'GOOD',
                 'updated_at' => now(),
             ]);
 
         $secondAssignmentId = DB::table('asset_assignments')->insertGetId([
             'asset_id' => $assetId,
             'employee_id' => $employeeTwoId,
-            'location_id' => $locationId,
-            'assigned_by' => $userId,
-            'assigned_at' => now(),
+            'assigned_by_user_id' => $userId,
+            'issued_at' => now(),
             'returned_at' => null,
-            'condition_on_assign' => 'GOOD',
+            'issue_condition' => 'GOOD',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -222,12 +220,13 @@ class DatabaseSchemaTest extends TestCase
         $zeroQtyRejected = false;
         try {
             DB::table('stock_movements')->insert([
+                'movement_no' => 'SM-ZERO-001',
                 'item_id' => $itemId,
                 'to_location_id' => $locationId,
-                'performed_by' => $userId,
-                'movement_type' => 'RECEIPT',
+                'created_by_user_id' => $userId,
+                'movement_type' => 'RECEIVE',
                 'quantity' => 0,
-                'moved_at' => now(),
+                'occurred_at' => now(),
                 'created_at' => now(),
             ]);
         } catch (QueryException) {
@@ -286,7 +285,8 @@ class DatabaseSchemaTest extends TestCase
         return DB::table('locations')->insertGetId([
             'code' => 'LOC-'.fake()->unique()->numerify('###'),
             'name' => 'HQ Warehouse',
-            'type' => 'WAREHOUSE',
+            'location_type' => 'WAREHOUSE',
+            'is_stock_location' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -326,13 +326,14 @@ class DatabaseSchemaTest extends TestCase
         ]);
     }
 
-    private function createAsset(int $itemId, int $locationId, string $assetTag): int
+    private function createAsset(int $itemId, int $locationId, int $userId, string $assetTag): int
     {
         return DB::table('assets')->insertGetId([
             'item_id' => $itemId,
-            'location_id' => $locationId,
+            'current_location_id' => $locationId,
+            'registered_by_user_id' => $userId,
             'asset_tag' => $assetTag,
-            'condition' => 'GOOD',
+            'asset_condition' => 'GOOD',
             'status' => 'AVAILABLE',
             'created_at' => now(),
             'updated_at' => now(),
