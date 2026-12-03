@@ -47,6 +47,11 @@ abstract class BaseInventoryPolicy
         return $this->isActiveUser($user) && $this->isAdmin($user);
     }
 
+    public function viewTrashed(User $user): bool
+    {
+        return $this->isActiveUser($user) && $this->isAdmin($user);
+    }
+
     protected function isAdmin(User $user): bool
     {
         return $user->role?->code === 'ADMIN';
