@@ -54,7 +54,7 @@ class StockReversalService extends BaseInventoryTransactionService
                 $newTo = $fromId;
             }
 
-            $reversal = StockMovement::create([
+            $reversal = $this->createMovement([
                 'movement_no' => $this->resolveMovementNo(null),
                 'item_id' => $locked->item_id,
                 'from_location_id' => $newFrom,
@@ -71,7 +71,14 @@ class StockReversalService extends BaseInventoryTransactionService
 
             $this->auditMovement('STOCK_REVERSAL', $reversal, $actor);
 
-            return $reversal->load(['item', 'sourceLocation', 'destinationLocation', 'reversalOf', 'createdBy']);
+            return $reversal->load([
+                'item' => fn ($q) => $q->withTrashed(),
+                'sourceLocation' => fn ($q) => $q->withTrashed(),
+                'destinationLocation' => fn ($q) => $q->withTrashed(),
+                'employee' => fn ($q) => $q->withTrashed(),
+                'createdBy' => fn ($q) => $q->withTrashed(),
+                'reversalOf',
+            ]);
         });
     }
 }

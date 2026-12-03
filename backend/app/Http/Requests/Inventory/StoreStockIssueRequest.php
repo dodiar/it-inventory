@@ -21,7 +21,7 @@ class StoreStockIssueRequest extends FormRequest
         return [
             'item_id' => ['required', 'integer', Rule::exists('items', 'id')->whereNull('deleted_at')],
             'from_location_id' => ['required', 'integer', Rule::exists('locations', 'id')->whereNull('deleted_at')],
-            'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')],
+            'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
             'movement_no' => ['nullable', 'string', 'max:50', Rule::unique('stock_movements', 'movement_no')],
             'reference_no' => ['nullable', 'string', 'max:100'],

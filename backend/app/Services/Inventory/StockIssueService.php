@@ -18,10 +18,10 @@ class StockIssueService extends BaseInventoryTransactionService
             $location = $this->requireStockLocation((int) $data['from_location_id'], 'from_location_id');
             $qty = $this->formatQuantity($data['quantity']);
 
-            $balance = $this->locker->lockBalance($item->id, $location->id);
+            $balance = $this->locker->lockBalance($item->id, $location->id, $item->min_stock);
             $this->debitBalance($balance, $qty);
 
-            $movement = StockMovement::create([
+            $movement = $this->createMovement([
                 'movement_no' => $this->resolveMovementNo($data['movement_no'] ?? null),
                 'item_id' => $item->id,
                 'from_location_id' => $location->id,

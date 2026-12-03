@@ -7,13 +7,13 @@ use Illuminate\Support\Facades\DB;
 
 class StockBalanceLocker
 {
-    public function lockBalance(int $itemId, int $locationId): StockBalance
+    public function lockBalance(int $itemId, int $locationId, int|float|string $defaultMinQuantity = 0): StockBalance
     {
         DB::table('stock_balances')->insertOrIgnore([
             'item_id' => $itemId,
             'location_id' => $locationId,
             'quantity' => 0,
-            'min_quantity' => 0,
+            'min_quantity' => $defaultMinQuantity,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -30,13 +30,17 @@ class StockBalanceLocker
      *
      * @return array{0: StockBalance, 1: StockBalance}
      */
-    public function lockPairForTransfer(int $itemId, int $fromLocationId, int $toLocationId): array
-    {
+    public function lockPairForTransfer(
+        int $itemId,
+        int $fromLocationId,
+        int $toLocationId,
+        int|float|string $defaultMinQuantity = 0,
+    ): array {
         $firstId = min($fromLocationId, $toLocationId);
         $secondId = max($fromLocationId, $toLocationId);
 
-        $first = $this->lockBalance($itemId, $firstId);
-        $second = $this->lockBalance($itemId, $secondId);
+        $first = $this->lockBalance($itemId, $firstId, $defaultMinQuantity);
+        $second = $this->lockBalance($itemId, $secondId, $defaultMinQuantity);
 
         return $fromLocationId === $firstId
             ? [$first, $second]

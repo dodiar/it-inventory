@@ -29,12 +29,17 @@ class StockTransferService extends BaseInventoryTransactionService
             $toLocation = $this->requireStockLocation($toId, 'to_location_id');
             $qty = $this->formatQuantity($data['quantity']);
 
-            [$fromBalance, $toBalance] = $this->locker->lockPairForTransfer($item->id, $fromLocation->id, $toLocation->id);
+            [$fromBalance, $toBalance] = $this->locker->lockPairForTransfer(
+                $item->id,
+                $fromLocation->id,
+                $toLocation->id,
+                $item->min_stock,
+            );
 
             $this->debitBalance($fromBalance, $qty);
             $this->creditBalance($toBalance, $qty);
 
-            $movement = StockMovement::create([
+            $movement = $this->createMovement([
                 'movement_no' => $this->resolveMovementNo($data['movement_no'] ?? null),
                 'item_id' => $item->id,
                 'from_location_id' => $fromLocation->id,

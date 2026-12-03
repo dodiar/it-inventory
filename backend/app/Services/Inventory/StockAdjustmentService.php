@@ -19,7 +19,7 @@ class StockAdjustmentService extends BaseInventoryTransactionService
             $qty = $this->formatQuantity($data['quantity']);
             $isIn = $data['direction'] === 'IN';
 
-            $balance = $this->locker->lockBalance($item->id, $location->id);
+            $balance = $this->locker->lockBalance($item->id, $location->id, $item->min_stock);
 
             if ($isIn) {
                 $this->creditBalance($balance, $qty);
@@ -27,7 +27,7 @@ class StockAdjustmentService extends BaseInventoryTransactionService
                 $this->debitBalance($balance, $qty);
             }
 
-            $movement = StockMovement::create([
+            $movement = $this->createMovement([
                 'movement_no' => $this->resolveMovementNo($data['movement_no'] ?? null),
                 'item_id' => $item->id,
                 'from_location_id' => $isIn ? null : $location->id,

@@ -9,6 +9,7 @@ use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -57,7 +58,19 @@ abstract class BaseInventoryTransactionService
 
     protected function formatQuantity(float|int|string $quantity): string
     {
-        return number_format((float) $quantity, 3, '.', '');
+        return bcadd((string) $quantity, '0', 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    protected function createMovement(array $attributes): StockMovement
+    {
+        try {
+            return StockMovement::create($attributes);
+        } catch (UniqueConstraintViolationException) {
+            throw new BusinessConflictException('Nomor transaksi atau reversal sudah terdaftar.');
+        }
     }
 
     protected function creditBalance(StockBalance $balance, string $qty): void

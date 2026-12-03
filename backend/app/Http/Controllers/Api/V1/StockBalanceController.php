@@ -15,7 +15,10 @@ class StockBalanceController extends Controller
         $this->authorize('viewAny', StockBalance::class);
 
         $query = StockBalance::query()
-            ->with(['item.unit', 'item.category', 'location'])
+            ->with([
+                'item' => fn ($q) => $q->withTrashed()->with(['unit', 'category']),
+                'location' => fn ($q) => $q->withTrashed(),
+            ])
             ->orderByDesc('updated_at');
 
         if ($request->filled('item_id')) {
@@ -27,8 +30,8 @@ class StockBalanceController extends Controller
         }
 
         if ($request->filled('sku')) {
-            $sku = $request->string('sku')->toString();
-            $query->whereHas('item', fn ($q) => $q->where('sku', 'like', "%{$sku}%"));
+            $sku = addcslashes($request->string('sku')->toString(), '%_\\');
+            $query->whereHas('item', fn ($q) => $q->withTrashed()->where('sku', 'like', "%{$sku}%"));
         }
 
         if ($request->boolean('only_positive')) {

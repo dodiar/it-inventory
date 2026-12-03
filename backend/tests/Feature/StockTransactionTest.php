@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Employee;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\Role;
@@ -263,6 +264,107 @@ class StockTransactionTest extends TestCase
 
         $this->deleteJson('/api/v1/stock-balances/1')->assertStatus(404);
         $this->deleteJson('/api/v1/stock-movements/1')->assertStatus(405);
+    }
+
+    public function test_reverse_transfer_and_issue_and_block_reverse_when_insufficient_or_already_reversal(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $item = Item::factory()->quantity()->create(['min_stock' => 10]);
+        $warehouseA = Location::factory()->stockLocation()->create();
+        $warehouseB = Location::factory()->stockLocation()->create();
+
+        Sanctum::actingAs($staff);
+
+        $receiptId = $this->postJson('/api/v1/stock-receipts', [
+            'item_id' => $item->id,
+            'to_location_id' => $warehouseA->id,
+            'quantity' => 30,
+        ])->assertStatus(201)->json('data.id');
+
+        $transferId = $this->postJson('/api/v1/stock-transfers', [
+            'item_id' => $item->id,
+            'from_location_id' => $warehouseA->id,
+            'to_location_id' => $warehouseB->id,
+            'quantity' => 20,
+        ])->assertStatus(201)->json('data.id');
+
+        // Reversing original receipt fails 409 because 20 was already transferred out (only 10 left in A)
+        $this->postJson("/api/v1/stock-movements/{$receiptId}/reverse", [
+            'reason' => 'Stok sudah dipakai',
+        ])->assertStatus(409);
+
+        // Reverse transfer succeeds and restores 30 in A, 0 in B
+        $reversalTransferId = $this->postJson("/api/v1/stock-movements/{$transferId}/reverse", [
+            'reason' => 'Salah gudang',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->assertDatabaseHas('stock_balances', [
+            'item_id' => $item->id,
+            'location_id' => $warehouseA->id,
+            'quantity' => '30.000',
+            'min_quantity' => '10.000',
+        ]);
+        $this->assertDatabaseHas('stock_balances', [
+            'item_id' => $item->id,
+            'location_id' => $warehouseB->id,
+            'quantity' => '0.000',
+        ]);
+
+        // Reversing a reversal movement is blocked 409
+        $this->postJson("/api/v1/stock-movements/{$reversalTransferId}/reverse", [
+            'reason' => 'Coba balik reversal',
+        ])->assertStatus(409);
+
+        // Issue & reverse issue
+        $issueId = $this->postJson('/api/v1/stock-issues', [
+            'item_id' => $item->id,
+            'from_location_id' => $warehouseA->id,
+            'quantity' => 5,
+        ])->assertStatus(201)->json('data.id');
+
+        $this->postJson("/api/v1/stock-movements/{$issueId}/reverse", [
+            'reason' => 'Batal keluar',
+        ])->assertStatus(201);
+
+        $this->assertDatabaseHas('stock_balances', [
+            'item_id' => $item->id,
+            'location_id' => $warehouseA->id,
+            'quantity' => '30.000',
+        ]);
+    }
+
+    public function test_issue_to_inactive_employee_is_rejected_with_422_and_filters_work(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $item = Item::factory()->quantity()->create(['sku' => 'SKU-FLT-01', 'min_stock' => 20]);
+        $warehouse = Location::factory()->stockLocation()->create();
+        $inactiveEmployee = Employee::factory()->create(['is_active' => false]);
+
+        Sanctum::actingAs($staff);
+
+        $this->postJson('/api/v1/stock-receipts', [
+            'item_id' => $item->id,
+            'to_location_id' => $warehouse->id,
+            'quantity' => 10,
+            'occurred_at' => now()->toDateTimeString(),
+        ])->assertStatus(201);
+
+        $this->postJson('/api/v1/stock-issues', [
+            'item_id' => $item->id,
+            'from_location_id' => $warehouse->id,
+            'employee_id' => $inactiveEmployee->id,
+            'quantity' => 2,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['employee_id']);
+
+        $this->getJson('/api/v1/stock-balances?only_positive=1&below_min=1&sku=SKU-FLT')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        $today = now()->toDateString();
+        $this->getJson("/api/v1/stock-movements?location_id={$warehouse->id}&movement_type=RECEIVE&date_from={$today}&date_to={$today}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
     }
 
     private function createUserWithRole(string $code): User

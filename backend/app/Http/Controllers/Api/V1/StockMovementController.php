@@ -7,6 +7,7 @@ use App\Http\Requests\Inventory\ReverseStockMovementRequest;
 use App\Http\Resources\StockMovementResource;
 use App\Models\StockMovement;
 use App\Services\Inventory\StockReversalService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -52,11 +53,11 @@ class StockMovementController extends Controller
         }
 
         if ($request->filled('date_from')) {
-            $query->whereDate('occurred_at', '>=', $request->string('date_from')->toString());
+            $query->where('occurred_at', '>=', Carbon::parse($request->string('date_from')->toString())->startOfDay());
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('occurred_at', '<=', $request->string('date_to')->toString());
+            $query->where('occurred_at', '<=', Carbon::parse($request->string('date_to')->toString())->endOfDay());
         }
 
         return StockMovementResource::collection($query->paginate($this->perPage($request)))
