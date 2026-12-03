@@ -1,11 +1,29 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\DepartmentController;
+use App\Http\Controllers\Api\V1\EmployeeController;
+use App\Http\Controllers\Api\V1\ItemController;
+use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\UnitController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function (): void {
+$registerMasterRoutes = function (string $uri, string $controller, string $parameter): void {
+    Route::get("{$uri}/trash", [$controller, 'trash']);
+    Route::post("{$uri}/{id}/restore", [$controller, 'restore'])->whereNumber('id');
+    Route::get($uri, [$controller, 'index']);
+    Route::post($uri, [$controller, 'store']);
+    Route::get("{$uri}/{{$parameter}}", [$controller, 'show']);
+    Route::patch("{$uri}/{{$parameter}}", [$controller, 'update']);
+    Route::delete("{$uri}/{{$parameter}}", [$controller, 'destroy']);
+};
+
+Route::prefix('v1')->group(function () use ($registerMasterRoutes): void {
     Route::get('/health', function (): JsonResponse {
         return response()->json([
             'data' => [
@@ -18,9 +36,18 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:login');
 
-    Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'active.user'])->group(function () use ($registerMasterRoutes): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+
+        $registerMasterRoutes('/roles', RoleController::class, 'role');
+        $registerMasterRoutes('/users', UserController::class, 'user');
+        $registerMasterRoutes('/departments', DepartmentController::class, 'department');
+        $registerMasterRoutes('/units', UnitController::class, 'unit');
+        $registerMasterRoutes('/categories', CategoryController::class, 'category');
+        $registerMasterRoutes('/locations', LocationController::class, 'location');
+        $registerMasterRoutes('/employees', EmployeeController::class, 'employee');
+        $registerMasterRoutes('/items', ItemController::class, 'item');
     });
 });
 
