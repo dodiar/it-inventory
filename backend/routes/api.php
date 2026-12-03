@@ -7,6 +7,12 @@ use App\Http\Controllers\Api\V1\EmployeeController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\StockAdjustmentController;
+use App\Http\Controllers\Api\V1\StockBalanceController;
+use App\Http\Controllers\Api\V1\StockIssueController;
+use App\Http\Controllers\Api\V1\StockMovementController;
+use App\Http\Controllers\Api\V1\StockReceiptController;
+use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +54,15 @@ Route::prefix('v1')->group(function () use ($registerMasterRoutes): void {
         $registerMasterRoutes('/locations', LocationController::class, 'location');
         $registerMasterRoutes('/employees', EmployeeController::class, 'employee');
         $registerMasterRoutes('/items', ItemController::class, 'item');
+
+        Route::get('/stock-balances', [StockBalanceController::class, 'index']);
+        Route::get('/stock-movements', [StockMovementController::class, 'index']);
+        Route::get('/stock-movements/{stockMovement}', [StockMovementController::class, 'show']);
+        Route::post('/stock-movements/{stockMovement}/reverse', [StockMovementController::class, 'reverse']);
+        Route::post('/stock-receipts', [StockReceiptController::class, 'store']);
+        Route::post('/stock-issues', [StockIssueController::class, 'store']);
+        Route::post('/stock-transfers', [StockTransferController::class, 'store']);
+        Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store']);
     });
 });
 
