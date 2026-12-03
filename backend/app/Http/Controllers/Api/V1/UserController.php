@@ -89,7 +89,7 @@ class UserController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new User);
+        $this->authorize('viewTrashed', User::class);
 
         $users = User::onlyTrashed()->with('role')->latest('deleted_at')->paginate($this->perPage($request));
 

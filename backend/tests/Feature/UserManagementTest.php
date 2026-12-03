@@ -98,6 +98,41 @@ class UserManagementTest extends TestCase
         $this->deleteJson("/api/v1/roles/{$viewerRole->id}")->assertStatus(409);
     }
 
+    public function test_admin_cannot_deactivate_or_demote_self_and_last_admin_is_protected(): void
+    {
+        $admin = $this->createUserWithRole('ADMIN');
+        $viewerRole = Role::query()->firstOrCreate(['code' => 'VIEWER'], ['name' => 'Viewer']);
+
+        Sanctum::actingAs($admin);
+
+        // Self-deactivate & self-demote blocked
+        $this->patchJson("/api/v1/users/{$admin->id}", ['is_active' => false])->assertStatus(409);
+        $this->patchJson("/api/v1/users/{$admin->id}", ['role_id' => $viewerRole->id])->assertStatus(409);
+
+        // Another admin cannot deactivate the only other active admin if none left
+        $secondAdmin = $this->createUserWithRole('ADMIN');
+        Sanctum::actingAs($secondAdmin);
+
+        // Deactivate first admin succeeds because secondAdmin is still active
+        $this->patchJson("/api/v1/users/{$admin->id}", ['is_active' => false])->assertStatus(200);
+
+        // Now secondAdmin cannot deactivate themselves (both self-guard and last-admin guard)
+        $this->patchJson("/api/v1/users/{$secondAdmin->id}", ['is_active' => false])->assertStatus(409);
+    }
+
+    public function test_password_reset_revokes_existing_sanctum_tokens(): void
+    {
+        $admin = $this->createUserWithRole('ADMIN');
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $oldToken = $staff->createToken('old-device')->plainTextToken;
+
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/v1/users/{$staff->id}", ['password' => 'new-secret-123'])->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($oldToken)->getJson('/api/v1/me')->assertStatus(401);
+    }
+
     private function createUserWithRole(string $code): User
     {
         $role = Role::query()->firstOrCreate(['code' => $code], ['name' => $code]);

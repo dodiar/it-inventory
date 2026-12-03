@@ -96,7 +96,7 @@ class EmployeeController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Employee);
+        $this->authorize('viewTrashed', Employee::class);
 
         $employees = Employee::onlyTrashed()
             ->with(['department', 'homeLocation', 'user'])

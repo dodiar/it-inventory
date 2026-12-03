@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Role;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -94,6 +95,10 @@ class ItemSoftDeleteTest extends TestCase
         $this->patchJson("/api/v1/items/{$serializedItem->id}", ['tracking_mode' => 'QUANTITY'])
             ->assertStatus(409);
         $this->patchJson("/api/v1/items/{$quantityItem->id}", ['tracking_mode' => 'SERIALIZED'])
+            ->assertStatus(409);
+
+        $otherUnit = Unit::factory()->create();
+        $this->patchJson("/api/v1/items/{$quantityItem->id}", ['unit_id' => $otherUnit->id])
             ->assertStatus(409);
     }
 

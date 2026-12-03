@@ -85,7 +85,7 @@ class DepartmentController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Department);
+        $this->authorize('viewTrashed', Department::class);
 
         $departments = Department::onlyTrashed()->latest('deleted_at')->paginate($this->perPage($request));
 

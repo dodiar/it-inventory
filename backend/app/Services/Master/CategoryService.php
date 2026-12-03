@@ -27,13 +27,14 @@ class CategoryService extends BaseMasterService
      */
     public function update(Category $category, array $data, User $actor): Category
     {
-        if (array_key_exists('parent_id', $data)) {
-            $parentId = $data['parent_id'] !== null ? (int) $data['parent_id'] : null;
-            $this->ensureNoHierarchyCycle(Category::class, $category->id, $parentId);
-        }
-
         return DB::transaction(function () use ($category, $data, $actor): Category {
             $locked = Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
+
+            if (array_key_exists('parent_id', $data)) {
+                $parentId = $data['parent_id'] !== null ? (int) $data['parent_id'] : null;
+                $this->ensureNoHierarchyCycle(Category::class, $locked->id, $parentId);
+            }
+
             $before = $locked->toArray();
             $locked->update($data);
             $this->audit('UPDATE', $locked, $actor, before: $before, after: $locked->toArray());

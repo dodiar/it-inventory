@@ -28,13 +28,22 @@ class LocationService extends BaseMasterService
      */
     public function update(Location $location, array $data, User $actor): Location
     {
-        if (array_key_exists('parent_id', $data)) {
-            $parentId = $data['parent_id'] !== null ? (int) $data['parent_id'] : null;
-            $this->ensureNoHierarchyCycle(Location::class, $location->id, $parentId);
-        }
-
         return DB::transaction(function () use ($location, $data, $actor): Location {
             $locked = Location::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
+
+            if (array_key_exists('parent_id', $data)) {
+                $parentId = $data['parent_id'] !== null ? (int) $data['parent_id'] : null;
+                $this->ensureNoHierarchyCycle(Location::class, $locked->id, $parentId);
+            }
+
+            if (
+                array_key_exists('is_stock_location', $data)
+                && ! $data['is_stock_location']
+                && $locked->stockBalances()->where('quantity', '>', 0)->exists()
+            ) {
+                throw new BusinessConflictException('Status lokasi stok tidak dapat dinonaktifkan karena masih memiliki saldo stok aktif.');
+            }
+
             $before = $locked->toArray();
             $locked->update($data);
             $this->audit('UPDATE', $locked, $actor, before: $before, after: $locked->toArray());

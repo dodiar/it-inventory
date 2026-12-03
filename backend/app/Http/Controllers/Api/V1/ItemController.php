@@ -99,7 +99,7 @@ class ItemController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Item);
+        $this->authorize('viewTrashed', Item::class);
 
         $items = Item::onlyTrashed()
             ->with(['category', 'unit'])

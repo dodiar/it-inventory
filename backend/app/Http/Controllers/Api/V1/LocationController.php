@@ -97,7 +97,7 @@ class LocationController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Location);
+        $this->authorize('viewTrashed', Location::class);
 
         $locations = Location::onlyTrashed()->with('parent')->latest('deleted_at')->paginate($this->perPage($request));
 

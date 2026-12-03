@@ -81,7 +81,7 @@ class RoleController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Role);
+        $this->authorize('viewTrashed', Role::class);
 
         $roles = Role::onlyTrashed()->latest('deleted_at')->paginate($this->perPage($request));
 

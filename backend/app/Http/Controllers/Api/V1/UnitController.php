@@ -86,7 +86,7 @@ class UnitController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Unit);
+        $this->authorize('viewTrashed', Unit::class);
 
         $units = Unit::onlyTrashed()->latest('deleted_at')->paginate($this->perPage($request));
 

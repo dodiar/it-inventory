@@ -40,6 +40,14 @@ class ItemService extends BaseMasterService
                 throw new BusinessConflictException('Tracking mode tidak dapat diubah karena barang sudah memiliki aset, saldo, atau riwayat stok.');
             }
 
+            if (
+                isset($data['unit_id'])
+                && (int) $data['unit_id'] !== (int) $locked->unit_id
+                && $this->hasOperationalHistory($locked)
+            ) {
+                throw new BusinessConflictException('Satuan (unit) tidak dapat diubah karena barang sudah memiliki aset, saldo, atau riwayat stok.');
+            }
+
             $before = $locked->toArray();
             $locked->update($data);
             $this->audit('UPDATE', $locked, $actor, before: $before, after: $locked->toArray());

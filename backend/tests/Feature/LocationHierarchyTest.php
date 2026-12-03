@@ -55,6 +55,7 @@ class LocationHierarchyTest extends TestCase
         $locWithStock = Location::factory()->stockLocation()->create();
         StockBalance::factory()->create(['location_id' => $locWithStock->id, 'quantity' => 5]);
         $this->deleteJson("/api/v1/locations/{$locWithStock->id}")->assertStatus(409);
+        $this->patchJson("/api/v1/locations/{$locWithStock->id}", ['is_stock_location' => false])->assertStatus(409);
     }
 
     private function createUserWithRole(string $code): User

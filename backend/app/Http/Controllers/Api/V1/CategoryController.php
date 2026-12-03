@@ -89,7 +89,7 @@ class CategoryController extends Controller
 
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $this->authorize('restore', new Category);
+        $this->authorize('viewTrashed', Category::class);
 
         $categories = Category::onlyTrashed()->with('parent')->latest('deleted_at')->paginate($this->perPage($request));
 
