@@ -2,13 +2,17 @@
 
 use App\Http\Controllers\Api\V1\AssetAssignmentController;
 use App\Http\Controllers\Api\V1\AssetController;
+use App\Http\Controllers\Api\V1\AssetRetirementController;
 use App\Http\Controllers\Api\V1\AssetTransferController;
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DepartmentController;
 use App\Http\Controllers\Api\V1\EmployeeController;
+use App\Http\Controllers\Api\V1\InventoryReportController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\MaintenanceTicketController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StockBalanceController;
@@ -75,6 +79,20 @@ Route::prefix('v1')->group(function () use ($registerMasterRoutes): void {
         Route::post('/asset-assignments', [AssetAssignmentController::class, 'store']);
         Route::post('/asset-assignments/{assignment}/return', [AssetAssignmentController::class, 'returnAsset']);
         Route::post('/asset-transfers', [AssetTransferController::class, 'store']);
+
+        $registerMasterRoutes('/maintenance-tickets', MaintenanceTicketController::class, 'maintenanceTicket');
+
+        Route::get('/asset-retirements', [AssetRetirementController::class, 'index']);
+        Route::post('/asset-retirements', [AssetRetirementController::class, 'store']);
+        Route::get('/asset-retirements/{assetRetirement}', [AssetRetirementController::class, 'show']);
+
+        Route::get('/audit-logs', [AuditLogController::class, 'index']);
+        Route::get('/audit-logs/{auditLog}', [AuditLogController::class, 'show']);
+
+        Route::get('/reports/stock', [InventoryReportController::class, 'stock']);
+        Route::get('/reports/assets', [InventoryReportController::class, 'assets']);
+        Route::get('/reports/asset-history/{asset}', [InventoryReportController::class, 'assetHistory'])->whereNumber('asset');
+        Route::get('/reports/stock-ledger', [InventoryReportController::class, 'stockLedger']);
     });
 });
 
