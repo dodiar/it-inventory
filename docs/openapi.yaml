@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: IT Inventory Management System API
+  version: 1.0.0
+  description: >
+    REST API v1 untuk IT Inventory Management System (Laravel 13 + MySQL 8.4, Baseline v1.3).
+    Pengujian API & Postman menggunakan Bearer token Sanctum (`POST /api/v1/auth/login`),
+    sedangkan integrasi Frontend SPA Tahap 10 menggunakan Sanctum stateful cookie/session + CSRF (`/sanctum/csrf-cookie`).
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development server
+security:
+  - bearerAuth: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Master Data
+  - name: Inventory Stock
+  - name: Assets
+  - name: Maintenance & Retirement
+  - name: Audit Logs
+  - name: Reports
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+  schemas:
+    ErrorMessage:
+      type: object
+      properties:
+        message:
+          type: string
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+  responses:
+    Unauthorized401:
+      description: Unauthenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+    Forbidden403:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+    NotFound404:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+    Conflict409:
+      description: Business conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+    ValidationError422:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    TooManyRequests429:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: API healthy
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login & issue Sanctum token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                device_name: { type: string }
+      responses:
+        '200': { description: Login success }
+        '422': { $ref: '#/components/responses/ValidationError422' }
+        '429': { $ref: '#/components/responses/TooManyRequests429' }
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke current access token
+      responses:
+        '200': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized401' }
+  /api/v1/me:
+    get:
+      tags: [Auth]
+      summary: Current authenticated user
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized401' }
+
+  /api/v1/roles:
+    get: { tags: [Master Data], summary: List roles, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create role, responses: { '201': { description: Created } } }
+  /api/v1/roles/trash:
+    get: { tags: [Master Data], summary: List trashed roles, responses: { '200': { description: OK } } }
+  /api/v1/roles/{role}:
+    get: { tags: [Master Data], summary: Show role, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update role, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete role, responses: { '200': { description: Trashed } } }
+  /api/v1/roles/{id}/restore:
+    post: { tags: [Master Data], summary: Restore role, responses: { '200': { description: Restored } } }
+
+  /api/v1/users:
+    get: { tags: [Master Data], summary: List users, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create user, responses: { '201': { description: Created } } }
+  /api/v1/users/trash:
+    get: { tags: [Master Data], summary: List trashed users, responses: { '200': { description: OK } } }
+  /api/v1/users/{user}:
+    get: { tags: [Master Data], summary: Show user, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update user, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete user, responses: { '200': { description: Trashed } } }
+  /api/v1/users/{id}/restore:
+    post: { tags: [Master Data], summary: Restore user, responses: { '200': { description: Restored } } }
+
+  /api/v1/departments:
+    get: { tags: [Master Data], summary: List departments, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create department, responses: { '201': { description: Created } } }
+  /api/v1/departments/trash:
+    get: { tags: [Master Data], summary: List trashed departments, responses: { '200': { description: OK } } }
+  /api/v1/departments/{department}:
+    get: { tags: [Master Data], summary: Show department, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update department, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete department, responses: { '200': { description: Trashed } } }
+  /api/v1/departments/{id}/restore:
+    post: { tags: [Master Data], summary: Restore department, responses: { '200': { description: Restored } } }
+
+  /api/v1/units:
+    get: { tags: [Master Data], summary: List units, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create unit, responses: { '201': { description: Created } } }
+  /api/v1/units/trash:
+    get: { tags: [Master Data], summary: List trashed units, responses: { '200': { description: OK } } }
+  /api/v1/units/{unit}:
+    get: { tags: [Master Data], summary: Show unit, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update unit, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete unit, responses: { '200': { description: Trashed } } }
+  /api/v1/units/{id}/restore:
+    post: { tags: [Master Data], summary: Restore unit, responses: { '200': { description: Restored } } }
+
+  /api/v1/categories:
+    get: { tags: [Master Data], summary: List categories, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create category, responses: { '201': { description: Created } } }
+  /api/v1/categories/trash:
+    get: { tags: [Master Data], summary: List trashed categories, responses: { '200': { description: OK } } }
+  /api/v1/categories/{category}:
+    get: { tags: [Master Data], summary: Show category, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update category, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete category, responses: { '200': { description: Trashed } } }
+  /api/v1/categories/{id}/restore:
+    post: { tags: [Master Data], summary: Restore category, responses: { '200': { description: Restored } } }
+
+  /api/v1/locations:
+    get: { tags: [Master Data], summary: List locations, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create location, responses: { '201': { description: Created } } }
+  /api/v1/locations/trash:
+    get: { tags: [Master Data], summary: List trashed locations, responses: { '200': { description: OK } } }
+  /api/v1/locations/{location}:
+    get: { tags: [Master Data], summary: Show location, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update location, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete location, responses: { '200': { description: Trashed } } }
+  /api/v1/locations/{id}/restore:
+    post: { tags: [Master Data], summary: Restore location, responses: { '200': { description: Restored } } }
+
+  /api/v1/employees:
+    get: { tags: [Master Data], summary: List employees, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create employee, responses: { '201': { description: Created } } }
+  /api/v1/employees/trash:
+    get: { tags: [Master Data], summary: List trashed employees, responses: { '200': { description: OK } } }
+  /api/v1/employees/{employee}:
+    get: { tags: [Master Data], summary: Show employee, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update employee, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete employee, responses: { '200': { description: Trashed } } }
+  /api/v1/employees/{id}/restore:
+    post: { tags: [Master Data], summary: Restore employee, responses: { '200': { description: Restored } } }
+
+  /api/v1/items:
+    get: { tags: [Master Data], summary: List items, responses: { '200': { description: OK } } }
+    post: { tags: [Master Data], summary: Create item, responses: { '201': { description: Created } } }
+  /api/v1/items/trash:
+    get: { tags: [Master Data], summary: List trashed items, responses: { '200': { description: OK } } }
+  /api/v1/items/{item}:
+    get: { tags: [Master Data], summary: Show item, responses: { '200': { description: OK } } }
+    patch: { tags: [Master Data], summary: Update item, responses: { '200': { description: Updated } } }
+    delete: { tags: [Master Data], summary: Soft delete item, responses: { '200': { description: Trashed } } }
+  /api/v1/items/{id}/restore:
+    post: { tags: [Master Data], summary: Restore item, responses: { '200': { description: Restored } } }
+
+  /api/v1/stock-balances:
+    get: { tags: [Inventory Stock], summary: List stock balances, responses: { '200': { description: OK } } }
+  /api/v1/stock-movements:
+    get: { tags: [Inventory Stock], summary: List stock movements, responses: { '200': { description: OK } } }
+  /api/v1/stock-movements/{stockMovement}:
+    get: { tags: [Inventory Stock], summary: Show stock movement, responses: { '200': { description: OK } } }
+  /api/v1/stock-movements/{stockMovement}/reverse:
+    post: { tags: [Inventory Stock], summary: Reverse a stock movement, responses: { '201': { description: Reversed }, '409': { $ref: '#/components/responses/Conflict409' } } }
+  /api/v1/stock-receipts:
+    post: { tags: [Inventory Stock], summary: Record stock receipt, responses: { '201': { description: Created } } }
+  /api/v1/stock-issues:
+    post: { tags: [Inventory Stock], summary: Record stock issue, responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict409' } } }
+  /api/v1/stock-transfers:
+    post: { tags: [Inventory Stock], summary: Record stock transfer, responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict409' } } }
+  /api/v1/stock-adjustments:
+    post: { tags: [Inventory Stock], summary: Record stock adjustment, responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict409' } } }
+
+  /api/v1/assets:
+    get: { tags: [Assets], summary: List assets, responses: { '200': { description: OK } } }
+    post: { tags: [Assets], summary: Register serialized asset, responses: { '201': { description: Created } } }
+  /api/v1/assets/trash:
+    get: { tags: [Assets], summary: List trashed assets, responses: { '200': { description: OK } } }
+  /api/v1/assets/{asset}:
+    get: { tags: [Assets], summary: Show asset detail, responses: { '200': { description: OK } } }
+    patch: { tags: [Assets], summary: Update asset metadata, responses: { '200': { description: Updated } } }
+    delete: { tags: [Assets], summary: Soft delete unused asset, responses: { '200': { description: Trashed } } }
+  /api/v1/assets/{id}/restore:
+    post: { tags: [Assets], summary: Restore trashed asset, responses: { '200': { description: Restored } } }
+  /api/v1/assets/{asset}/movements:
+    get: { tags: [Assets], summary: List asset movement history, responses: { '200': { description: OK } } }
+  /api/v1/asset-assignments:
+    get: { tags: [Assets], summary: List asset assignments, responses: { '200': { description: OK } } }
+    post: { tags: [Assets], summary: Assign asset to employee, responses: { '201': { description: Assigned }, '409': { $ref: '#/components/responses/Conflict409' } } }
+  /api/v1/asset-assignments/{assignment}:
+    get: { tags: [Assets], summary: Show asset assignment, responses: { '200': { description: OK } } }
+  /api/v1/asset-assignments/{assignment}/return:
+    post: { tags: [Assets], summary: Return assigned asset, responses: { '200': { description: Returned }, '409': { $ref: '#/components/responses/Conflict409' } } }
+  /api/v1/asset-transfers:
+    post: { tags: [Assets], summary: Transfer asset physical location, responses: { '201': { description: Transferred }, '409': { $ref: '#/components/responses/Conflict409' } } }
+
+  /api/v1/maintenance-tickets:
+    get: { tags: [Maintenance & Retirement], summary: List maintenance tickets, responses: { '200': { description: OK } } }
+    post: { tags: [Maintenance & Retirement], summary: Open maintenance ticket, responses: { '201': { description: Created } } }
+  /api/v1/maintenance-tickets/trash:
+    get: { tags: [Maintenance & Retirement], summary: List trashed maintenance tickets, responses: { '200': { description: OK } } }
+  /api/v1/maintenance-tickets/{maintenanceTicket}:
+    get: { tags: [Maintenance & Retirement], summary: Show maintenance ticket, responses: { '200': { description: OK } } }
+    patch: { tags: [Maintenance & Retirement], summary: Update maintenance ticket status, responses: { '200': { description: Updated } } }
+    delete: { tags: [Maintenance & Retirement], summary: Soft delete unprocessed OPEN ticket, responses: { '200': { description: Trashed } } }
+  /api/v1/maintenance-tickets/{id}/restore:
+    post: { tags: [Maintenance & Retirement], summary: Restore trashed maintenance ticket, responses: { '200': { description: Restored } } }
+
+  /api/v1/asset-retirements:
+    get: { tags: [Maintenance & Retirement], summary: List asset retirements, responses: { '200': { description: OK } } }
+    post: { tags: [Maintenance & Retirement], summary: Retire asset (Admin only), responses: { '201': { description: Retired }, '409': { $ref: '#/components/responses/Conflict409' } } }
+  /api/v1/asset-retirements/{assetRetirement}:
+    get: { tags: [Maintenance & Retirement], summary: Show asset retirement, responses: { '200': { description: OK } } }
+
+  /api/v1/audit-logs:
+    get: { tags: [Audit Logs], summary: List audit logs (Admin only), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden403' } } }
+  /api/v1/audit-logs/{auditLog}:
+    get: { tags: [Audit Logs], summary: Show audit log detail (Admin only), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden403' } } }
+
+  /api/v1/reports/stock:
+    get:
+      tags: [Reports]
+      summary: Stock balance report (supports ?format=csv & ?below_min=1)
+      responses:
+        '200': { description: OK (JSON or CSV) }
+  /api/v1/reports/assets:
+    get:
+      tags: [Reports]
+      summary: Asset report with status summary (supports ?format=csv)
+      responses:
+        '200': { description: OK (JSON or CSV) }
+  /api/v1/reports/asset-history/{asset}:
+    get:
+      tags: [Reports]
+      summary: Full asset lifecycle history (assignments, movements, maintenance, retirement)
+      responses:
+        '200': { description: OK }
+  /api/v1/reports/stock-ledger:
+    get:
+      tags: [Reports]
+      summary: Chronological stock ledger with all-time reconciliation & ?format=csv
+      responses:
+        '200': { description: OK (JSON or CSV) }
+        '422': { $ref: '#/components/responses/ValidationError422' }

@@ -1,0 +1,132 @@
+{
+  "info": {
+    "name": "IT Inventory API v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "End-to-end API smoke test collection for IT Inventory Management System (v1.3)"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 - Health & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/health"
+          }
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.token) { pm.environment.set('token', json.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Master Data",
+      "item": [
+        { "name": "List Roles", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/roles" } },
+        { "name": "List Users", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/users" } },
+        { "name": "List Departments", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/departments" } },
+        { "name": "List Units", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/units" } },
+        { "name": "List Categories", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/categories" } },
+        { "name": "List Locations", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/locations" } },
+        { "name": "List Employees", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/employees" } },
+        { "name": "List Items", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/items" } },
+        { "name": "List Trashed Items", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/items/trash" } },
+        { "name": "Restore Item", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/items/{{item_id}}/restore" } }
+      ]
+    },
+    {
+      "name": "03 - Stock Transactions",
+      "item": [
+        { "name": "Stock Receipt", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"item_id\": {{item_id}},\n  \"to_location_id\": {{location_id}},\n  \"quantity\": 10,\n  \"movement_no\": \"PM-RCV-001\"\n}" }, "url": "{{base_url}}/api/v1/stock-receipts" } },
+        { "name": "List Stock Balances", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/stock-balances" } },
+        { "name": "Stock Issue", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"item_id\": {{item_id}},\n  \"from_location_id\": {{location_id}},\n  \"employee_id\": 1,\n  \"quantity\": 2,\n  \"movement_no\": \"PM-ISS-001\"\n}" }, "url": "{{base_url}}/api/v1/stock-issues" } },
+        { "name": "Stock Transfer", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"item_id\": {{item_id}},\n  \"from_location_id\": {{location_id}},\n  \"to_location_id\": 2,\n  \"quantity\": 3,\n  \"movement_no\": \"PM-TRF-001\"\n}" }, "url": "{{base_url}}/api/v1/stock-transfers" } },
+        { "name": "Stock Adjustment", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"item_id\": {{item_id}},\n  \"location_id\": {{location_id}},\n  \"direction\": \"IN\",\n  \"quantity\": 1,\n  \"movement_no\": \"PM-ADJ-001\",\n  \"notes\": \"Opname\"\n}" }, "url": "{{base_url}}/api/v1/stock-adjustments" } },
+        { "name": "List Stock Movements", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/stock-movements" } },
+        { "name": "Reverse Stock Movement", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Koreksi transaksi\"\n}" }, "url": "{{base_url}}/api/v1/stock-movements/1/reverse" } }
+      ]
+    },
+    {
+      "name": "04 - Asset Lifecycle",
+      "item": [
+        { "name": "Register Asset", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"item_id\": {{item_id}},\n  \"current_location_id\": {{location_id}},\n  \"asset_tag\": \"IT-LAP-PM-001\",\n  \"asset_condition\": \"GOOD\"\n}" }, "url": "{{base_url}}/api/v1/assets" } },
+        { "name": "List Assets", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/assets" } },
+        { "name": "Assign Asset", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"asset_id\": {{asset_id}},\n  \"employee_id\": 1\n}" }, "url": "{{base_url}}/api/v1/asset-assignments" } },
+        { "name": "Transfer Asset", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"asset_id\": {{asset_id}},\n  \"to_location_id\": {{location_id}}\n}" }, "url": "{{base_url}}/api/v1/asset-transfers" } },
+        { "name": "Return Asset", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"to_location_id\": {{location_id}},\n  \"return_condition\": \"GOOD\"\n}" }, "url": "{{base_url}}/api/v1/asset-assignments/{{assignment_id}}/return" } },
+        { "name": "Asset Movements", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/assets/{{asset_id}}/movements" } }
+      ]
+    },
+    {
+      "name": "05 - Maintenance & Retirement",
+      "item": [
+        { "name": "Open Maintenance Ticket", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"asset_id\": {{asset_id}},\n  \"issue_description\": \"Baterai drop\"\n}" }, "url": "{{base_url}}/api/v1/maintenance-tickets" } },
+        { "name": "Update Ticket IN_PROGRESS", "request": { "method": "PATCH", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" }, "url": "{{base_url}}/api/v1/maintenance-tickets/{{ticket_id}}" } },
+        { "name": "Resolve Ticket", "request": { "method": "PATCH", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"RESOLVED\",\n  \"cost\": 250000,\n  \"resolution_note\": \"Ganti baterai\"\n}" }, "url": "{{base_url}}/api/v1/maintenance-tickets/{{ticket_id}}" } },
+        { "name": "Retire Asset", "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"asset_id\": {{asset_id}},\n  \"approved_by_user_id\": 1,\n  \"retirement_type\": \"SCRAPPED\",\n  \"reason\": \"Mainboard rusak\"\n}" }, "url": "{{base_url}}/api/v1/asset-retirements" } }
+      ]
+    },
+    {
+      "name": "06 - Audit Logs & Reports",
+      "item": [
+        { "name": "List Audit Logs", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/audit-logs" } },
+        { "name": "Report Stock", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/reports/stock" } },
+        { "name": "Report Stock CSV", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "text/csv" }], "url": "{{base_url}}/api/v1/reports/stock?format=csv" } },
+        { "name": "Report Assets", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/reports/assets" } },
+        { "name": "Report Asset History", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/reports/asset-history/{{asset_id}}" } },
+        { "name": "Report Stock Ledger", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{base_url}}/api/v1/reports/stock-ledger" } }
+      ]
+    }
+  ]
+}
