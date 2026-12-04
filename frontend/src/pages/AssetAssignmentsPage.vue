@@ -1,5 +1,9 @@
 <template>
-  <PageHeader pretitle="Manajemen Aset" title="Penugasan Aset (Assignments)" />
+  <PageHeader pretitle="Manajemen Aset" title="Penugasan Aset (Assignments)">
+    <template v-if="auth.canWrite" #actions>
+      <button type="button" class="btn btn-primary" @click="openAssignModal">+ Assign Aset</button>
+    </template>
+  </PageHeader>
 
   <div class="page-body">
     <div class="container-xl">
@@ -86,6 +90,45 @@
       <button type="submit" form="returnForm" class="btn btn-success" :disabled="submitting">Proses Return</button>
     </template>
   </AppModal>
+
+  <AppModal :open="assignOpen" title="Assign Aset ke Pegawai" :submitting="submitting" @close="assignOpen = false">
+    <form id="assignForm" @submit.prevent="submitAssign">
+      <div class="mb-3">
+        <label class="form-label">Unit Aset (AVAILABLE) *</label>
+        <select v-model="assignForm.asset_id" class="form-select" required>
+          <option :value="null">-- Pilih Aset --</option>
+          <option v-for="a in availableAssets" :key="a.id" :value="a.id">{{ a.asset_tag }} - {{ a.item?.name }}</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Pegawai Penerima *</label>
+        <select v-model="assignForm.employee_id" class="form-select" required>
+          <option :value="null">-- Pilih Pegawai --</option>
+          <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.employee_code }} - {{ e.name }}</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Kondisi Penyerahan</label>
+        <select v-model="assignForm.issue_condition" class="form-select">
+          <option value="GOOD">GOOD</option>
+          <option value="FAIR">FAIR</option>
+          <option value="DAMAGED">DAMAGED</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">No Berita Acara</label>
+        <input v-model.trim="assignForm.handover_ref" type="text" class="form-control" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Catatan</label>
+        <textarea v-model="assignForm.notes" class="form-control" rows="2"></textarea>
+      </div>
+    </form>
+    <template #footer>
+      <button type="button" class="btn me-auto" :disabled="submitting" @click="assignOpen = false">Batal</button>
+      <button type="submit" form="assignForm" class="btn btn-primary" :disabled="submitting">Simpan Assignment</button>
+    </template>
+  </AppModal>
 </template>
 
 <script setup>
@@ -105,11 +148,16 @@ const meta = ref(null);
 const loading = ref(true);
 const activeFilter = ref('');
 const locations = ref([]);
+const availableAssets = ref([]);
+const employees = ref([]);
 
 const returnOpen = ref(false);
 const selectedRow = ref(null);
 const submitting = ref(false);
 const returnForm = reactive({ to_location_id: null, return_condition: 'GOOD', notes: '' });
+
+const assignOpen = ref(false);
+const assignForm = reactive({ asset_id: null, employee_id: null, issue_condition: 'GOOD', handover_ref: '', notes: '' });
 
 function formatDate(val) {
   return val ? new Date(val).toLocaleString('id-ID') : '-';
@@ -139,6 +187,50 @@ function openReturn(row) {
   returnOpen.value = true;
 }
 
+async function loadAvailableAssets() {
+  try {
+    const { data } = await api.get('/api/v1/assets', { params: { status: 'AVAILABLE', per_page: 100 } });
+    availableAssets.value = data.data || [];
+  } catch {
+    // ignore
+  }
+}
+
+async function openAssignModal() {
+  await loadAvailableAssets();
+  Object.assign(assignForm, { asset_id: null, employee_id: null, issue_condition: 'GOOD', handover_ref: '', notes: '' });
+  assignOpen.value = true;
+}
+
+async function submitAssign() {
+  if (submitting.value) return;
+  const assetObj = availableAssets.value.find((a) => a.id === assignForm.asset_id);
+  const empObj = employees.value.find((e) => e.id === assignForm.employee_id);
+  const ok = await confirmAction({
+    title: 'Konfirmasi Penyerahan Aset',
+    text: `Serahkan ${assetObj?.asset_tag || 'aset'} kepada ${empObj?.name || 'pegawai'}?`,
+  });
+  if (!ok) return;
+
+  submitting.value = true;
+  try {
+    await api.post('/api/v1/asset-assignments', {
+      asset_id: assignForm.asset_id,
+      employee_id: assignForm.employee_id,
+      issue_condition: assignForm.issue_condition,
+      handover_ref: assignForm.handover_ref || null,
+      notes: assignForm.notes || null,
+    });
+    await showSuccess('Penugasan aset berhasil dicatat.');
+    assignOpen.value = false;
+    await fetchRows(1);
+  } catch (err) {
+    await presentApiError(err);
+  } finally {
+    submitting.value = false;
+  }
+}
+
 async function submitReturn() {
   if (submitting.value || !selectedRow.value) return;
   const ok = await confirmAction({
@@ -162,8 +254,12 @@ async function submitReturn() {
 
 onMounted(async () => {
   try {
-    const { data } = await api.get('/api/v1/locations', { params: { per_page: 100 } });
-    locations.value = (data.data || []).filter((l) => l.is_active);
+    const [locRes, empRes] = await Promise.all([
+      api.get('/api/v1/locations', { params: { per_page: 100 } }),
+      api.get('/api/v1/employees', { params: { per_page: 100 } }),
+    ]);
+    locations.value = (locRes.data.data || []).filter((l) => l.is_active);
+    employees.value = (empRes.data.data || []).filter((e) => e.is_active);
   } catch {
     // ignore
   }

@@ -114,7 +114,7 @@
             :class="{ 'is-invalid': errors[field.key] }"
           >
             <option :value="null">-- Pilih --</option>
-            <option v-for="opt in field.options || []" :key="opt.value" :value="opt.value">
+            <option v-for="opt in resolveOptions(field)" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>
           </select>
@@ -171,6 +171,8 @@ const props = defineProps({
   adminOnlyWrite: { type: Boolean, default: false },
 });
 
+const emit = defineEmits(['saved']);
+
 const auth = useAuthStore();
 const rows = ref([]);
 const meta = ref(null);
@@ -194,6 +196,13 @@ const visibleFields = computed(() =>
 function isFieldRequired(field) {
   if (editingId.value && field.optionalOnEdit) return false;
   return Boolean(field.required);
+}
+
+function resolveOptions(field) {
+  if (typeof field.options === 'function') {
+    return field.options(editingId.value);
+  }
+  return field.options || [];
 }
 
 function resetForm(row = null) {
@@ -261,6 +270,7 @@ async function handleSubmit() {
       await showSuccess(`${props.singular} berhasil ditambahkan.`);
     }
     modalOpen.value = false;
+    emit('saved');
     await fetchRows(meta.value?.current_page || 1);
   } catch (err) {
     errors.value = extractFieldErrors(err);
@@ -281,6 +291,7 @@ async function handleDelete(row) {
   try {
     await api.delete(`${props.endpoint}/${row.id}`);
     await showSuccess(`${props.singular} dipindahkan ke Trash.`);
+    emit('saved');
     await fetchRows(meta.value?.current_page || 1);
   } catch (err) {
     await presentApiError(err);
@@ -299,6 +310,7 @@ async function handleRestore(row) {
   try {
     await api.post(`${props.endpoint}/${row.id}/restore`);
     await showSuccess(`${props.singular} berhasil dipulihkan.`);
+    emit('saved');
     await fetchRows(meta.value?.current_page || 1);
   } catch (err) {
     await presentApiError(err);

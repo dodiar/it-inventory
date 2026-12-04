@@ -18,6 +18,14 @@ export async function downloadCsvReport(url, params, filename) {
     link.remove();
     URL.revokeObjectURL(objectUrl);
   } catch (err) {
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        err.response.data = JSON.parse(text);
+      } catch {
+        // Keep original error if response body is not valid JSON
+      }
+    }
     await presentApiError(err);
   }
 }

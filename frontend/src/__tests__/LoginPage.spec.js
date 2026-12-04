@@ -15,6 +15,7 @@ vi.mock('@/lib/alerts', () => ({
 }));
 
 import LoginPage from '@/pages/LoginPage.vue';
+import { resolveSafeRedirect } from '@/lib/navigation';
 import { useAuthStore } from '@/stores/auth';
 
 describe('LoginPage anti double-submit (UI-AL-08)', () => {
@@ -46,5 +47,12 @@ describe('LoginPage anti double-submit (UI-AL-08)', () => {
     expect(loginMock).toHaveBeenCalledTimes(1);
 
     resolveLogin();
+  });
+
+  it('sanitizes external/protocol-relative redirect targets to prevent open redirect', () => {
+    expect(resolveSafeRedirect('/assets/1')).toBe('/assets/1');
+    expect(resolveSafeRedirect('//evil.example')).toBe('/');
+    expect(resolveSafeRedirect('https://evil.example/phish')).toBe('/');
+    expect(resolveSafeRedirect(undefined)).toBe('/');
   });
 });

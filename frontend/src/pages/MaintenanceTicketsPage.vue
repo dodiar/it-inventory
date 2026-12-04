@@ -1,5 +1,9 @@
 <template>
-  <PageHeader pretitle="Manajemen Aset" title="Tiket Maintenance" />
+  <PageHeader pretitle="Manajemen Aset" title="Tiket Maintenance">
+    <template v-if="auth.canWrite && !showTrash" #actions>
+      <button type="button" class="btn btn-primary" @click="openCreateModal">+ Buka Tiket</button>
+    </template>
+  </PageHeader>
 
   <div class="page-body">
     <div class="container-xl">
@@ -113,6 +117,26 @@
       <button type="submit" form="ticketForm" class="btn btn-primary" :disabled="submitting">Simpan</button>
     </template>
   </AppModal>
+
+  <AppModal :open="createOpen" title="Buka Tiket Maintenance" :submitting="submitting" @close="createOpen = false">
+    <form id="createTicketForm" @submit.prevent="submitCreate">
+      <div class="mb-3">
+        <label class="form-label">Unit Aset (AVAILABLE) *</label>
+        <select v-model="createForm.asset_id" class="form-select" required>
+          <option :value="null">-- Pilih Aset --</option>
+          <option v-for="a in availableAssets" :key="a.id" :value="a.id">{{ a.asset_tag }} - {{ a.item?.name }}</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Deskripsi Kerusakan / Keluhan *</label>
+        <textarea v-model="createForm.issue_description" class="form-control" rows="3" required></textarea>
+      </div>
+    </form>
+    <template #footer>
+      <button type="button" class="btn me-auto" :disabled="submitting" @click="createOpen = false">Batal</button>
+      <button type="submit" form="createTicketForm" class="btn btn-warning" :disabled="submitting">Buka Tiket</button>
+    </template>
+  </AppModal>
 </template>
 
 <script setup>
@@ -138,6 +162,10 @@ const modalOpen = ref(false);
 const selectedRow = ref(null);
 const submitting = ref(false);
 const form = reactive({ status: 'RESOLVED', cost: 0, asset_condition: 'GOOD', resolution_note: '' });
+
+const createOpen = ref(false);
+const availableAssets = ref([]);
+const createForm = reactive({ asset_id: null, issue_description: '' });
 
 async function fetchRows(page = 1) {
   loading.value = true;
@@ -169,6 +197,42 @@ function openUpdate(row) {
     resolution_note: '',
   });
   modalOpen.value = true;
+}
+
+async function openCreateModal() {
+  try {
+    const { data } = await api.get('/api/v1/assets', { params: { status: 'AVAILABLE', per_page: 100 } });
+    availableAssets.value = data.data || [];
+  } catch {
+    // ignore
+  }
+  Object.assign(createForm, { asset_id: null, issue_description: '' });
+  createOpen.value = true;
+}
+
+async function submitCreate() {
+  if (submitting.value) return;
+  const assetObj = availableAssets.value.find((a) => a.id === createForm.asset_id);
+  const ok = await confirmAction({
+    title: 'Buka Tiket Maintenance?',
+    text: `Status aset ${assetObj?.asset_tag || ''} akan berubah menjadi MAINTENANCE.`,
+  });
+  if (!ok) return;
+
+  submitting.value = true;
+  try {
+    await api.post('/api/v1/maintenance-tickets', {
+      asset_id: createForm.asset_id,
+      issue_description: createForm.issue_description,
+    });
+    await showSuccess('Tiket maintenance berhasil dibuka.');
+    createOpen.value = false;
+    await fetchRows(1);
+  } catch (err) {
+    await presentApiError(err);
+  } finally {
+    submitting.value = false;
+  }
 }
 
 async function submitUpdate() {

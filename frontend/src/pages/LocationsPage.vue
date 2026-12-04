@@ -11,6 +11,7 @@
       { key: 'is_active', label: 'Status', type: 'boolean' },
     ]"
     :fields="fields"
+    @saved="loadLocations"
   />
 </template>
 
@@ -42,14 +43,19 @@ const fields = computed(() => [
     key: 'parent_id',
     label: 'Parent Lokasi (Opsional)',
     type: 'select',
-    options: locations.value.map((l) => ({ value: l.id, label: `${l.code} - ${l.name}` })),
+    options: (editingId) =>
+      locations.value
+        .filter((l) => l.id !== editingId)
+        .map((l) => ({ value: l.id, label: `${l.code} - ${l.name}` })),
   },
   { key: 'is_stock_location', label: 'Lokasi Penyimpanan Stok (QUANTITY)', type: 'checkbox', default: false },
   { key: 'is_active', label: 'Aktif', type: 'checkbox', default: true },
 ]);
 
-onMounted(async () => {
+async function loadLocations() {
   const { data } = await api.get('/api/v1/locations', { params: { per_page: 100 } });
   locations.value = data.data || [];
-});
+}
+
+onMounted(loadLocations);
 </script>

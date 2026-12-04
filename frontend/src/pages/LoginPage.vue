@@ -72,6 +72,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { IconBoxSeam, IconEye, IconEyeOff } from '@tabler/icons-vue';
 import { useAuthStore } from '@/stores/auth';
 import { extractFieldErrors, presentApiError } from '@/services/apiErrors';
+import { resolveSafeRedirect } from '@/lib/navigation';
 import { showSuccess } from '@/lib/alerts';
 
 const auth = useAuthStore();
@@ -95,8 +96,7 @@ async function handleSubmit() {
   try {
     await auth.login({ email: form.email, password: form.password });
     await showSuccess('Login berhasil.');
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
-    await router.push(redirect);
+    await router.push(resolveSafeRedirect(route.query.redirect));
   } catch (err) {
     errors.value = extractFieldErrors(err);
     await presentApiError(err);

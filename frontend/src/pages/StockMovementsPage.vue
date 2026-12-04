@@ -54,8 +54,9 @@
                 <td class="text-end fw-bold">{{ row.quantity }}</td>
                 <td class="small text-secondary">{{ formatDate(row.occurred_at) }}</td>
                 <td>
+                  <span v-if="row.is_reversed" class="badge bg-secondary-lt">Reversed</span>
                   <button
-                    v-if="auth.canWrite && !row.reversal_of_movement_id"
+                    v-else-if="auth.canWrite && !row.reversal_of_movement_id"
                     type="button"
                     class="btn btn-sm btn-outline-danger"
                     @click="openReverseModal(row)"
@@ -305,8 +306,42 @@ async function submitTx() {
     adjustment: '/api/v1/stock-adjustments',
   };
 
+  const payloadByType = {
+    receipt: {
+      item_id: txForm.item_id,
+      to_location_id: txForm.to_location_id,
+      quantity: txForm.quantity,
+      reference_no: txForm.reference_no || null,
+      notes: txForm.notes || null,
+    },
+    issue: {
+      item_id: txForm.item_id,
+      from_location_id: txForm.from_location_id,
+      employee_id: txForm.employee_id,
+      quantity: txForm.quantity,
+      reference_no: txForm.reference_no || null,
+      notes: txForm.notes || null,
+    },
+    transfer: {
+      item_id: txForm.item_id,
+      from_location_id: txForm.from_location_id,
+      to_location_id: txForm.to_location_id,
+      quantity: txForm.quantity,
+      reference_no: txForm.reference_no || null,
+      notes: txForm.notes || null,
+    },
+    adjustment: {
+      item_id: txForm.item_id,
+      location_id: txForm.location_id,
+      direction: txForm.direction,
+      quantity: txForm.quantity,
+      reference_no: txForm.reference_no || null,
+      notes: txForm.notes,
+    },
+  };
+
   try {
-    await api.post(endpointMap[txType.value], { ...txForm });
+    await api.post(endpointMap[txType.value], payloadByType[txType.value]);
     await showSuccess('Transaksi stok berhasil dicatat.');
     txModalOpen.value = false;
     await fetchRows(1);
