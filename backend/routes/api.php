@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AssetAssignmentController;
+use App\Http\Controllers\Api\V1\AssetController;
+use App\Http\Controllers\Api\V1\AssetTransferController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DepartmentController;
@@ -63,6 +66,15 @@ Route::prefix('v1')->group(function () use ($registerMasterRoutes): void {
         Route::post('/stock-issues', [StockIssueController::class, 'store']);
         Route::post('/stock-transfers', [StockTransferController::class, 'store']);
         Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store']);
+
+        $registerMasterRoutes('/assets', AssetController::class, 'asset');
+        Route::get('/assets/{asset}/movements', [AssetController::class, 'movements']);
+
+        Route::get('/asset-assignments', [AssetAssignmentController::class, 'index']);
+        Route::get('/asset-assignments/{assignment}', [AssetAssignmentController::class, 'show']);
+        Route::post('/asset-assignments', [AssetAssignmentController::class, 'store']);
+        Route::post('/asset-assignments/{assignment}/return', [AssetAssignmentController::class, 'returnAsset']);
+        Route::post('/asset-transfers', [AssetTransferController::class, 'store']);
     });
 });
 
