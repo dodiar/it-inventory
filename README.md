@@ -5,6 +5,9 @@ Sistem manajemen inventaris dan aset IT berbasis Laravel REST API (API-first) de
 ## Struktur Repository
 
 - `backend/` — Aplikasi Laravel 13 REST API (`/api/v1`)
+- `frontend/` — Aplikasi SPA Vue 3 + Vite + Tabler UI + SweetAlert2
+- `docs/` — Dokumentasi spesifikasi, kontrak OpenAPI (`openapi.yaml`), dan laporan hasil uji
+- `postman/` — Collection & environment Postman untuk pengujian API
 
 ## Prasyarat Environment
 
@@ -80,4 +83,26 @@ cd backend
 php artisan route:list --path=api
 php artisan test
 .\vendor\bin\pint --test
+```
+
+## Setup & Menjalankan Frontend (Vue 3 + Vite)
+
+Prasyarat: **Node.js `20.18+`** (`npm 10+`).
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+> **Penting (Sanctum SPA Cookie & CSRF):**
+> Pastikan hostname frontend dan backend seragam (misal `http://localhost:5173` dan `http://localhost:8000` dengan `php artisan serve --host=localhost --port=8000`). Jangan mencampur `localhost` dengan `127.0.0.1` agar cookie sesi dan `XSRF-TOKEN` terkirim pada domain yang sama.
+
+### Testing & Build Frontend
+
+```powershell
+cd frontend
+npm run test -- --run
+npm run build
 ```

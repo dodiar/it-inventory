@@ -1,0 +1,15 @@
+:root {
+  --tblr-font-sans-serif: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.modal-backdrop.show {
+  opacity: 0.5;
+}
+
+.table-responsive .btn-list {
+  flex-wrap: nowrap;
+}
