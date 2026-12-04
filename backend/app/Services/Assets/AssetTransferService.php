@@ -23,7 +23,7 @@ class AssetTransferService
         return DB::transaction(function () use ($data, $actor): AssetMovement {
             $asset = Asset::query()->whereKey($data['asset_id'])->lockForUpdate()->firstOrFail();
 
-            if (in_array($asset->status, ['RETIRED', 'LOST'], true)) {
+            if (in_array($asset->status, ['RETIRED', 'LOST', 'MAINTENANCE'], true)) {
                 throw new BusinessConflictException("Aset berstatus {$asset->status} tidak dapat dimutasikan.");
             }
 
@@ -44,9 +44,13 @@ class AssetTransferService
                 'current_location_id' => $toLocation->id,
             ])->save();
 
+            $activeAssignmentId = $asset->status === 'IN_USE'
+                ? $asset->activeAssignment()->value('id')
+                : null;
+
             $movement = AssetMovement::create([
                 'asset_id' => $asset->id,
-                'assignment_id' => null,
+                'assignment_id' => $activeAssignmentId,
                 'from_location_id' => $fromLocationId,
                 'to_location_id' => $toLocation->id,
                 'created_by_user_id' => $actor->id,

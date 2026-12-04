@@ -28,6 +28,7 @@ class AssetResource extends JsonResource
             'item' => new ItemResource($this->whenLoaded('item')),
             'current_location' => new LocationResource($this->whenLoaded('currentLocation')),
             'registered_by' => new UserResource($this->whenLoaded('registeredBy')),
+            'active_assignment' => new AssetAssignmentResource($this->whenLoaded('activeAssignment')),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

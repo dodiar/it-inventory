@@ -26,7 +26,11 @@ class AssetController extends Controller
         $this->authorize('viewAny', Asset::class);
 
         $query = Asset::query()
-            ->with(['item.category', 'item.unit', 'currentLocation', 'registeredBy'])
+            ->with([
+                'item' => fn ($q) => $q->withTrashed()->with(['category', 'unit']),
+                'currentLocation' => fn ($q) => $q->withTrashed(),
+                'registeredBy' => fn ($q) => $q->withTrashed(),
+            ])
             ->latest('id');
 
         if ($request->filled('search')) {
@@ -73,7 +77,12 @@ class AssetController extends Controller
     {
         $this->authorize('view', $asset);
 
-        $asset->load(['item.category', 'item.unit', 'currentLocation', 'registeredBy']);
+        $asset->load([
+            'item' => fn ($q) => $q->withTrashed()->with(['category', 'unit']),
+            'currentLocation' => fn ($q) => $q->withTrashed(),
+            'registeredBy' => fn ($q) => $q->withTrashed(),
+            'activeAssignment.employee' => fn ($q) => $q->withTrashed(),
+        ]);
 
         return response()->json([
             'data' => new AssetResource($asset),

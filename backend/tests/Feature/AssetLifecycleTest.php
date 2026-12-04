@@ -277,6 +277,134 @@ class AssetLifecycleTest extends TestCase
         $this->deleteJson('/api/v1/asset-assignments/1')->assertStatus(405);
     }
 
+    public function test_double_return_and_invalid_returned_at_are_rejected(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $warehouse = Location::factory()->stockLocation()->create();
+        $employee = Employee::factory()->create();
+        $asset = Asset::factory()->create(['current_location_id' => $warehouse->id, 'status' => 'AVAILABLE']);
+
+        Sanctum::actingAs($staff);
+
+        $issuedAt = now()->subDay()->toISOString();
+        $assignId = $this->postJson('/api/v1/asset-assignments', [
+            'asset_id' => $asset->id,
+            'employee_id' => $employee->id,
+            'issued_at' => $issuedAt,
+        ])->assertStatus(201)->json('data.id');
+
+        // returned_at < issued_at -> 422
+        $this->postJson("/api/v1/asset-assignments/{$assignId}/return", [
+            'to_location_id' => $warehouse->id,
+            'return_condition' => 'GOOD',
+            'returned_at' => now()->subDays(2)->toISOString(),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['returned_at']);
+
+        // Valid return
+        $this->postJson("/api/v1/asset-assignments/{$assignId}/return", [
+            'to_location_id' => $warehouse->id,
+            'return_condition' => 'GOOD',
+        ])->assertStatus(200);
+
+        // Double return -> 409
+        $this->postJson("/api/v1/asset-assignments/{$assignId}/return", [
+            'to_location_id' => $warehouse->id,
+            'return_condition' => 'GOOD',
+        ])->assertStatus(409);
+    }
+
+    public function test_assign_to_inactive_employee_and_update_retired_asset_are_rejected(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $inactiveEmployee = Employee::factory()->create(['is_active' => false]);
+        $availableAsset = Asset::factory()->create(['status' => 'AVAILABLE']);
+        $retiredAsset = Asset::factory()->create(['status' => 'RETIRED']);
+
+        Sanctum::actingAs($staff);
+
+        $this->postJson('/api/v1/asset-assignments', [
+            'asset_id' => $availableAsset->id,
+            'employee_id' => $inactiveEmployee->id,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['employee_id']);
+
+        $this->patchJson("/api/v1/assets/{$retiredAsset->id}", [
+            'notes' => 'Should fail',
+        ])->assertStatus(409);
+    }
+
+    public function test_transfer_to_same_location_or_invalid_status_is_rejected_with_409(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $locA = Location::factory()->create();
+        $locB = Location::factory()->create();
+
+        Sanctum::actingAs($staff);
+
+        $availableAsset = Asset::factory()->create(['current_location_id' => $locA->id, 'status' => 'AVAILABLE']);
+        $this->postJson('/api/v1/asset-transfers', [
+            'asset_id' => $availableAsset->id,
+            'to_location_id' => $locA->id,
+        ])->assertStatus(409);
+
+        foreach (['RETIRED', 'LOST', 'MAINTENANCE'] as $status) {
+            $asset = Asset::factory()->create(['current_location_id' => $locA->id, 'status' => $status]);
+            $this->postJson('/api/v1/asset-transfers', [
+                'asset_id' => $asset->id,
+                'to_location_id' => $locB->id,
+            ])->assertStatus(409);
+        }
+    }
+
+    public function test_asset_filters_active_assignment_in_show_and_it_staff_delete_restrictions(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $item = Item::factory()->serialized()->create();
+        $loc = Location::factory()->stockLocation()->create();
+        $employee = Employee::factory()->create();
+
+        $asset = Asset::factory()->create([
+            'item_id' => $item->id,
+            'current_location_id' => $loc->id,
+            'asset_tag' => 'FILTER-TAG-01',
+            'status' => 'AVAILABLE',
+            'asset_condition' => 'GOOD',
+        ]);
+
+        Sanctum::actingAs($staff);
+
+        $this->getJson("/api/v1/assets?search=FILTER-TAG&status=AVAILABLE&asset_condition=GOOD&item_id={$item->id}&current_location_id={$loc->id}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        // Assign and verify show() includes active_assignment + active_only filter
+        $this->postJson('/api/v1/asset-assignments', [
+            'asset_id' => $asset->id,
+            'employee_id' => $employee->id,
+        ])->assertStatus(201);
+
+        $this->getJson("/api/v1/assets/{$asset->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.active_assignment.employee_id', $employee->id);
+
+        $this->getJson('/api/v1/asset-assignments?active_only=1')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        $this->getJson('/api/v1/asset-assignments?active_only=0')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        // IT_STAFF cannot delete, view trash, or restore assets
+        $trashedAsset = Asset::factory()->create();
+        $trashedAsset->delete();
+
+        $this->deleteJson("/api/v1/assets/{$asset->id}")->assertStatus(403);
+        $this->getJson('/api/v1/assets/trash')->assertStatus(403);
+        $this->postJson("/api/v1/assets/{$trashedAsset->id}/restore")->assertStatus(403);
+    }
+
     private function createUserWithRole(string $code): User
     {
         $role = Role::query()->firstOrCreate(['code' => $code], ['name' => $code]);

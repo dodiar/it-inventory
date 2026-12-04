@@ -23,13 +23,16 @@ class AssetReturnService
     public function returnAsset(AssetAssignment $assignment, array $data, User $actor): AssetAssignment
     {
         return DB::transaction(function () use ($assignment, $data, $actor): AssetAssignment {
+            $asset = Asset::query()->whereKey($assignment->asset_id)->lockForUpdate()->firstOrFail();
             $lockedAssignment = AssetAssignment::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedAssignment->returned_at !== null) {
                 throw new BusinessConflictException('Penugasan aset ini sudah dikembalikan sebelumnya.');
             }
 
-            $asset = Asset::query()->whereKey($lockedAssignment->asset_id)->lockForUpdate()->firstOrFail();
+            if ($asset->status !== 'IN_USE') {
+                throw new BusinessConflictException("Aset berstatus {$asset->status} tidak dapat dikembalikan.");
+            }
 
             $returnedAt = isset($data['returned_at']) ? Carbon::parse($data['returned_at']) : now();
             if ($returnedAt->lt($lockedAssignment->issued_at)) {
@@ -83,7 +86,12 @@ class AssetReturnService
                 after: $lockedAssignment->toArray(),
             );
 
-            return $lockedAssignment->load(['asset.item', 'employee', 'assignedBy', 'returnedBy']);
+            return $lockedAssignment->load([
+                'asset' => fn ($q) => $q->withTrashed()->with('item'),
+                'employee' => fn ($q) => $q->withTrashed(),
+                'assignedBy' => fn ($q) => $q->withTrashed(),
+                'returnedBy' => fn ($q) => $q->withTrashed(),
+            ]);
         });
     }
 }

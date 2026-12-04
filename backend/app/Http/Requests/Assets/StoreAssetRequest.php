@@ -13,6 +13,23 @@ class StoreAssetRequest extends FormRequest
         return $this->user()?->can('create', Asset::class) ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $merged = [];
+
+        if ($this->has('asset_tag') && is_string($this->input('asset_tag'))) {
+            $merged['asset_tag'] = trim($this->input('asset_tag'));
+        }
+
+        if ($this->has('serial_number') && is_string($this->input('serial_number'))) {
+            $merged['serial_number'] = trim($this->input('serial_number'));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

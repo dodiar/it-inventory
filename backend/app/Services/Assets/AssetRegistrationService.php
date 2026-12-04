@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,19 +59,23 @@ class AssetRegistrationService
                 }
             }
 
-            $asset = Asset::create([
-                'item_id' => $item->id,
-                'current_location_id' => $locationId,
-                'registered_by_user_id' => $actor->id,
-                'asset_tag' => trim((string) $data['asset_tag']),
-                'serial_number' => $serial,
-                'status' => 'AVAILABLE',
-                'asset_condition' => $data['asset_condition'] ?? 'GOOD',
-                'acquisition_date' => $data['acquisition_date'] ?? null,
-                'acquisition_cost' => $data['acquisition_cost'] ?? null,
-                'warranty_until' => $data['warranty_until'] ?? null,
-                'notes' => $data['notes'] ?? null,
-            ]);
+            try {
+                $asset = Asset::create([
+                    'item_id' => $item->id,
+                    'current_location_id' => $locationId,
+                    'registered_by_user_id' => $actor->id,
+                    'asset_tag' => trim((string) $data['asset_tag']),
+                    'serial_number' => $serial,
+                    'status' => 'AVAILABLE',
+                    'asset_condition' => $data['asset_condition'] ?? 'GOOD',
+                    'acquisition_date' => $data['acquisition_date'] ?? null,
+                    'acquisition_cost' => $data['acquisition_cost'] ?? null,
+                    'warranty_until' => $data['warranty_until'] ?? null,
+                    'notes' => $data['notes'] ?? null,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw new BusinessConflictException('Asset tag atau serial number sudah terdaftar.');
+            }
 
             AssetMovement::create([
                 'asset_id' => $asset->id,
@@ -106,6 +111,14 @@ class AssetRegistrationService
         return DB::transaction(function () use ($asset, $data, $actor): Asset {
             $locked = Asset::query()->whereKey($asset->id)->lockForUpdate()->firstOrFail();
 
+            if ($locked->status === 'RETIRED') {
+                throw new BusinessConflictException('Aset berstatus RETIRED tidak dapat diubah.');
+            }
+
+            if (array_key_exists('asset_tag', $data)) {
+                $data['asset_tag'] = trim((string) $data['asset_tag']);
+            }
+
             if (array_key_exists('serial_number', $data)) {
                 $serial = $this->normalizeSerial($data['serial_number']);
                 $data['serial_number'] = $serial;
@@ -126,7 +139,12 @@ class AssetRegistrationService
             }
 
             $before = $locked->toArray();
-            $locked->update($data);
+
+            try {
+                $locked->update($data);
+            } catch (UniqueConstraintViolationException) {
+                throw new BusinessConflictException('Asset tag atau serial number sudah terdaftar.');
+            }
 
             $this->auditLogger->log(
                 action: 'UPDATE',

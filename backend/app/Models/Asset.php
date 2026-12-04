@@ -56,6 +56,11 @@ class Asset extends Model
         return $this->hasMany(AssetAssignment::class, 'asset_id');
     }
 
+    public function activeAssignment(): HasOne
+    {
+        return $this->hasOne(AssetAssignment::class, 'asset_id')->whereNull('returned_at');
+    }
+
     public function movements(): HasMany
     {
         return $this->hasMany(AssetMovement::class, 'asset_id');
