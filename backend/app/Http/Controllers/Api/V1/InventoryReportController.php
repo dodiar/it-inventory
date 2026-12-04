@@ -64,21 +64,19 @@ class InventoryReportController extends Controller
         }
 
         if ($request->string('format')->lower()->toString() === 'csv') {
-            $rows = $query->get();
-
-            return response()->streamDownload(function () use ($rows): void {
+            return response()->streamDownload(function () use ($query): void {
                 $handle = fopen('php://output', 'w');
                 fputcsv($handle, ['SKU', 'Item', 'Category', 'Location', 'Quantity', 'Min Quantity', 'Unit', 'Below Min']);
 
-                foreach ($rows as $balance) {
+                foreach ($query->cursor() as $balance) {
                     fputcsv($handle, [
-                        $balance->item?->sku ?? '',
-                        $balance->item?->name ?? '',
-                        $balance->item?->category?->name ?? '',
-                        $balance->location?->name ?? '',
+                        $this->sanitizeCsvCell($balance->item?->sku),
+                        $this->sanitizeCsvCell($balance->item?->name),
+                        $this->sanitizeCsvCell($balance->item?->category?->name),
+                        $this->sanitizeCsvCell($balance->location?->name),
                         $balance->quantity,
                         $balance->min_quantity,
-                        $balance->item?->unit?->code ?? '',
+                        $this->sanitizeCsvCell($balance->item?->unit?->code),
                         bccomp((string) $balance->quantity, (string) $balance->min_quantity, 3) <= 0 ? 'YES' : 'NO',
                     ]);
                 }
@@ -132,22 +130,20 @@ class InventoryReportController extends Controller
         }
 
         if ($request->string('format')->lower()->toString() === 'csv') {
-            $rows = $query->get();
-
-            return response()->streamDownload(function () use ($rows): void {
+            return response()->streamDownload(function () use ($query): void {
                 $handle = fopen('php://output', 'w');
                 fputcsv($handle, ['Asset Tag', 'Serial Number', 'Item', 'Category', 'Status', 'Condition', 'Location', 'Assigned To']);
 
-                foreach ($rows as $asset) {
+                foreach ($query->cursor() as $asset) {
                     fputcsv($handle, [
-                        $asset->asset_tag,
-                        $asset->serial_number ?? '',
-                        $asset->item?->name ?? '',
-                        $asset->item?->category?->name ?? '',
+                        $this->sanitizeCsvCell($asset->asset_tag),
+                        $this->sanitizeCsvCell($asset->serial_number),
+                        $this->sanitizeCsvCell($asset->item?->name),
+                        $this->sanitizeCsvCell($asset->item?->category?->name),
                         $asset->status,
                         $asset->asset_condition,
-                        $asset->currentLocation?->name ?? '',
-                        $asset->activeAssignment?->employee?->name ?? '',
+                        $this->sanitizeCsvCell($asset->currentLocation?->name),
+                        $this->sanitizeCsvCell($asset->activeAssignment?->employee?->name),
                     ]);
                 }
 
@@ -218,9 +214,14 @@ class InventoryReportController extends Controller
         ]);
     }
 
-    public function stockLedger(Request $request): AnonymousResourceCollection
+    public function stockLedger(Request $request): AnonymousResourceCollection|StreamedResponse
     {
         Gate::authorize('view-reports');
+
+        $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
 
         $query = StockMovement::query()
             ->with([
@@ -253,6 +254,31 @@ class InventoryReportController extends Controller
             $query->where('occurred_at', '<=', Carbon::parse($request->string('date_to')->toString())->endOfDay());
         }
 
+        if ($request->string('format')->lower()->toString() === 'csv') {
+            return response()->streamDownload(function () use ($query): void {
+                $handle = fopen('php://output', 'w');
+                fputcsv($handle, ['Occurred At', 'Movement No', 'Type', 'SKU', 'Item', 'From Location', 'To Location', 'Quantity', 'Reference No']);
+
+                foreach ($query->cursor() as $movement) {
+                    fputcsv($handle, [
+                        $movement->occurred_at?->toISOString() ?? '',
+                        $this->sanitizeCsvCell($movement->movement_no),
+                        $movement->movement_type,
+                        $this->sanitizeCsvCell($movement->item?->sku),
+                        $this->sanitizeCsvCell($movement->item?->name),
+                        $this->sanitizeCsvCell($movement->sourceLocation?->name),
+                        $this->sanitizeCsvCell($movement->destinationLocation?->name),
+                        $movement->quantity,
+                        $this->sanitizeCsvCell($movement->reference_no),
+                    ]);
+                }
+
+                fclose($handle);
+            }, 'stock-ledger-report.csv', [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+            ]);
+        }
+
         $additional = ['message' => 'OK'];
 
         if ($request->filled('item_id') && $request->filled('location_id')) {
@@ -278,6 +304,7 @@ class InventoryReportController extends Controller
             $discrepancy = bcsub($balanceFormatted, $ledgerNet, 3);
 
             $additional['reconciliation'] = [
+                'scope' => 'all_time',
                 'item_id' => $itemId,
                 'location_id' => $locationId,
                 'ledger_net_quantity' => $ledgerNet,
@@ -289,5 +316,15 @@ class InventoryReportController extends Controller
 
         return StockMovementResource::collection($query->paginate($this->perPage($request)))
             ->additional($additional);
+    }
+
+    private function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$str;
+        }
+
+        return $str;
     }
 }

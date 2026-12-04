@@ -440,6 +440,149 @@ class MaintenanceAndReportTest extends TestCase
         $this->getJson('/api/v1/audit-logs')->assertStatus(403);
     }
 
+    public function test_invalid_date_filters_return_422_and_maintenance_timestamps_and_ticket_no_validated(): void
+    {
+        $admin = $this->createUserWithRole('ADMIN');
+        $assetA = Asset::factory()->create(['status' => 'AVAILABLE']);
+        $assetB = Asset::factory()->create(['status' => 'AVAILABLE']);
+
+        Sanctum::actingAs($admin);
+
+        // Invalid date_from / date_to -> 422
+        $this->getJson('/api/v1/audit-logs?date_from=invalid-date')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['date_from']);
+
+        $this->getJson('/api/v1/reports/stock-ledger?date_from=2026-12-10&date_to=2026-12-01')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['date_to']);
+
+        // Duplicate ticket_no -> 422
+        $reportedAt = now();
+        $ticketId = $this->postJson('/api/v1/maintenance-tickets', [
+            'asset_id' => $assetA->id,
+            'ticket_no' => 'MT-UNIQ-001',
+            'issue_description' => 'Port HDMI rusak',
+            'reported_at' => $reportedAt->toISOString(),
+        ])->assertStatus(201)->json('data.id');
+
+        $this->postJson('/api/v1/maintenance-tickets', [
+            'asset_id' => $assetB->id,
+            'ticket_no' => '  MT-UNIQ-001  ',
+            'issue_description' => 'Duplikat ticket no',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['ticket_no']);
+
+        // started_at < reported_at -> 422
+        $this->patchJson("/api/v1/maintenance-tickets/{$ticketId}", [
+            'status' => 'IN_PROGRESS',
+            'started_at' => $reportedAt->copy()->subHour()->toISOString(),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['started_at']);
+
+        // resolved_at < reported_at -> 422
+        $this->patchJson("/api/v1/maintenance-tickets/{$ticketId}", [
+            'status' => 'RESOLVED',
+            'resolved_at' => $reportedAt->copy()->subHour()->toISOString(),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['resolved_at']);
+    }
+
+    public function test_it_staff_rbac_restrictions_and_report_filters_with_csv_sanitization(): void
+    {
+        $admin = $this->createUserWithRole('ADMIN');
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $employee = Employee::factory()->create();
+
+        $lowItem = Item::factory()->quantity()->create(['min_stock' => 10, 'name' => '=HYPERLINK("http://evil.example")']);
+        $okItem = Item::factory()->quantity()->create(['min_stock' => 2]);
+        $warehouse = Location::factory()->stockLocation()->create();
+
+        $serItem = Item::factory()->serialized()->create();
+        $inUseAsset = Asset::factory()->create(['item_id' => $serItem->id, 'current_location_id' => $warehouse->id, 'status' => 'AVAILABLE']);
+        $availAsset = Asset::factory()->create(['item_id' => $serItem->id, 'current_location_id' => $warehouse->id, 'status' => 'AVAILABLE']);
+
+        Sanctum::actingAs($admin);
+
+        $this->postJson('/api/v1/stock-receipts', [
+            'item_id' => $lowItem->id,
+            'to_location_id' => $warehouse->id,
+            'quantity' => 5,
+            'movement_no' => 'CSV-001',
+        ])->assertStatus(201);
+
+        $this->postJson('/api/v1/stock-receipts', [
+            'item_id' => $okItem->id,
+            'to_location_id' => $warehouse->id,
+            'quantity' => 20,
+            'movement_no' => 'CSV-002',
+        ])->assertStatus(201);
+
+        // Adjust +5 then reverse (-5) to test ledger reconciliation with adjustment & reversal
+        $adjId = $this->postJson('/api/v1/stock-adjustments', [
+            'item_id' => $okItem->id,
+            'location_id' => $warehouse->id,
+            'direction' => 'IN',
+            'quantity' => 5,
+            'movement_no' => 'CSV-003',
+            'notes' => 'Stok opname tambah',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->postJson("/api/v1/stock-movements/{$adjId}/reverse", [
+            'reason' => 'Koreksi opname',
+        ])->assertStatus(201);
+
+        $this->getJson("/api/v1/reports/stock-ledger?item_id={$okItem->id}&location_id={$warehouse->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('reconciliation.scope', 'all_time')
+            ->assertJsonPath('reconciliation.current_balance_quantity', '20.000')
+            ->assertJsonPath('reconciliation.is_balanced', true);
+
+        $this->get("/api/v1/reports/stock-ledger?item_id={$okItem->id}&location_id={$warehouse->id}&format=csv")
+            ->assertStatus(200);
+
+        // below_min=1 filter
+        $this->getJson('/api/v1/reports/stock?below_min=1')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.item_id', $lowItem->id);
+
+        // CSV formula injection sanitized with leading single quote
+        $csvResponse = $this->get('/api/v1/reports/stock?format=csv');
+        $csvResponse->assertStatus(200);
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringContainsString("'=HYPERLINK", $csvContent);
+
+        // Asset report filters & summary
+        $this->postJson('/api/v1/asset-assignments', [
+            'asset_id' => $inUseAsset->id,
+            'employee_id' => $employee->id,
+        ])->assertStatus(201);
+
+        $this->getJson("/api/v1/reports/assets?status=IN_USE&category_id={$serItem->category_id}&employee_id={$employee->id}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('summary.by_status.IN_USE', 1);
+
+        // IT_STAFF RBAC restrictions
+        $ticketId = $this->postJson('/api/v1/maintenance-tickets', [
+            'asset_id' => $availAsset->id,
+            'issue_description' => 'Tes RBAC',
+        ])->assertStatus(201)->json('data.id');
+
+        $trashedTicketId = $this->postJson('/api/v1/maintenance-tickets', [
+            'asset_id' => Asset::factory()->create(['status' => 'AVAILABLE'])->id,
+            'issue_description' => 'Untuk trash',
+        ])->assertStatus(201)->json('data.id');
+        $this->deleteJson("/api/v1/maintenance-tickets/{$trashedTicketId}")->assertStatus(200);
+
+        Sanctum::actingAs($staff);
+        $this->postJson('/api/v1/asset-retirements', [])->assertStatus(403);
+        $this->deleteJson("/api/v1/maintenance-tickets/{$ticketId}")->assertStatus(403);
+        $this->getJson('/api/v1/maintenance-tickets/trash')->assertStatus(403);
+        $this->postJson("/api/v1/maintenance-tickets/{$trashedTicketId}/restore")->assertStatus(403);
+    }
+
     private function createUserWithRole(string $code): User
     {
         $role = Role::query()->firstOrCreate(['code' => $code], ['name' => $code]);

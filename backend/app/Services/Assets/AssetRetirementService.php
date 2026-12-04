@@ -10,6 +10,7 @@ use App\Models\AssetRetirement;
 use App\Models\MaintenanceTicket;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -51,16 +52,20 @@ class AssetRetirementService
             $effectiveAt = $data['effective_at'] ?? now();
             $fromLocationId = $asset->current_location_id;
 
-            $retirement = AssetRetirement::create([
-                'asset_id' => $asset->id,
-                'approved_by_user_id' => $approver->id,
-                'recorded_by_user_id' => $actor->id,
-                'retirement_type' => $data['retirement_type'],
-                'reason' => $data['reason'],
-                'reference_no' => $data['reference_no'] ?? null,
-                'effective_at' => $effectiveAt,
-                'notes' => $data['notes'] ?? null,
-            ]);
+            try {
+                $retirement = AssetRetirement::create([
+                    'asset_id' => $asset->id,
+                    'approved_by_user_id' => $approver->id,
+                    'recorded_by_user_id' => $actor->id,
+                    'retirement_type' => $data['retirement_type'],
+                    'reason' => $data['reason'],
+                    'reference_no' => $data['reference_no'] ?? null,
+                    'effective_at' => $effectiveAt,
+                    'notes' => $data['notes'] ?? null,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw new BusinessConflictException('Aset ini sudah berstatus RETIRED.');
+            }
 
             $asset->forceFill([
                 'status' => 'RETIRED',

@@ -16,6 +16,11 @@ class AuditLogController extends Controller
     {
         $this->authorize('viewAny', AuditLog::class);
 
+        $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
         $query = AuditLog::query()
             ->with(['actor' => fn ($q) => $q->withTrashed()])
             ->latest('created_at')

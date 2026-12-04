@@ -9,6 +9,7 @@ use App\Models\AssetMovement;
 use App\Models\MaintenanceTicket;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,10 +26,6 @@ class AssetMaintenanceService
     {
         return DB::transaction(function () use ($data, $actor): MaintenanceTicket {
             $asset = Asset::query()->whereKey($data['asset_id'])->lockForUpdate()->firstOrFail();
-
-            if (in_array($asset->status, ['RETIRED', 'LOST'], true)) {
-                throw new BusinessConflictException("Aset berstatus {$asset->status} tidak dapat dimasukkan ke maintenance.");
-            }
 
             if ($asset->status !== 'AVAILABLE') {
                 throw new BusinessConflictException("Aset berstatus {$asset->status} tidak dapat dimasukkan ke maintenance.");
@@ -138,12 +135,27 @@ class AssetMaintenanceService
             }
 
             if ($targetStatus === 'IN_PROGRESS') {
-                $payload['started_at'] = $data['started_at'] ?? $lockedTicket->started_at ?? now();
+                $startedAt = isset($data['started_at']) ? Carbon::parse($data['started_at']) : ($lockedTicket->started_at ?? now());
+                if ($startedAt->lt($lockedTicket->reported_at)) {
+                    throw ValidationException::withMessages([
+                        'started_at' => 'Waktu mulai tidak boleh lebih awal dari waktu laporan.',
+                    ]);
+                }
+
+                $payload['started_at'] = $startedAt;
                 $payload['handled_by_user_id'] = $payload['handled_by_user_id'] ?? $lockedTicket->handled_by_user_id ?? $actor->id;
             }
 
             if (in_array($targetStatus, ['RESOLVED', 'CANCELLED'], true)) {
-                $resolvedAt = $data['resolved_at'] ?? now();
+                $resolvedAt = isset($data['resolved_at']) ? Carbon::parse($data['resolved_at']) : now();
+                $minBoundary = $lockedTicket->started_at ?? $lockedTicket->reported_at;
+
+                if ($resolvedAt->lt($minBoundary)) {
+                    throw ValidationException::withMessages([
+                        'resolved_at' => 'Waktu selesai tidak boleh lebih awal dari waktu mulai atau laporan.',
+                    ]);
+                }
+
                 $payload['resolved_at'] = $resolvedAt;
 
                 if ($targetStatus === 'RESOLVED') {
@@ -227,8 +239,9 @@ class AssetMaintenanceService
     public function restoreTicket(int $id, User $actor): MaintenanceTicket
     {
         return DB::transaction(function () use ($id, $actor): MaintenanceTicket {
+            $ticketMeta = MaintenanceTicket::onlyTrashed()->whereKey($id)->firstOrFail(['id', 'asset_id']);
+            $asset = Asset::withTrashed()->whereKey($ticketMeta->asset_id)->lockForUpdate()->firstOrFail();
             $lockedTicket = MaintenanceTicket::onlyTrashed()->whereKey($id)->lockForUpdate()->firstOrFail();
-            $asset = Asset::withTrashed()->whereKey($lockedTicket->asset_id)->lockForUpdate()->firstOrFail();
 
             if ($asset->trashed() || $asset->status === 'RETIRED') {
                 throw new BusinessConflictException('Tiket tidak dapat dipulihkan karena aset sudah dihapus atau berstatus RETIRED.');
@@ -236,6 +249,14 @@ class AssetMaintenanceService
 
             if ($asset->status !== 'AVAILABLE') {
                 throw new BusinessConflictException("Tiket tidak dapat dipulihkan karena aset sedang berstatus {$asset->status}.");
+            }
+
+            if (AssetAssignment::query()->where('asset_id', $asset->id)->whereNull('returned_at')->exists()) {
+                throw new BusinessConflictException('Tiket tidak dapat dipulihkan karena aset sedang dalam penugasan aktif.');
+            }
+
+            if (MaintenanceTicket::query()->where('asset_id', $asset->id)->whereIn('status', ['OPEN', 'IN_PROGRESS'])->exists()) {
+                throw new BusinessConflictException('Tiket tidak dapat dipulihkan karena aset sudah memiliki tiket maintenance aktif.');
             }
 
             $lockedTicket->restore();
