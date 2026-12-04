@@ -22,6 +22,7 @@ class StockMovementResource extends JsonResource
             'employee_id' => $this->employee_id,
             'created_by_user_id' => $this->created_by_user_id,
             'reversal_of_movement_id' => $this->reversal_of_movement_id,
+            'is_reversed' => $this->when(array_key_exists('reversal_exists', $this->getAttributes()), fn () => (bool) $this->reversal_exists),
             'quantity' => $this->quantity,
             'reference_no' => $this->reference_no,
             'notes' => $this->notes,

@@ -9,7 +9,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->statefulApi();
         $middleware->alias([
             'active.user' => EnsureUserIsActive::class,
         ]);
@@ -52,6 +55,26 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (BusinessConflictException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json(['message' => $e->getMessage()], 409);
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Sesi CSRF kedaluwarsa. Silakan muat ulang atau login kembali.',
+                ], 419);
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() === 419 && ($request->is('api/*') || $request->expectsJson())) {
+                return response()->json([
+                    'message' => 'Sesi CSRF kedaluwarsa. Silakan muat ulang atau login kembali.',
+                ], 419);
             }
 
             return null;

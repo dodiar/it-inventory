@@ -29,6 +29,7 @@ class StockMovementController extends Controller
                 'createdBy' => fn ($q) => $q->withTrashed(),
                 'reversalOf',
             ])
+            ->withExists('reversal')
             ->latest('occurred_at')
             ->latest('id');
 
@@ -75,7 +76,7 @@ class StockMovementController extends Controller
             'employee' => fn ($q) => $q->withTrashed(),
             'createdBy' => fn ($q) => $q->withTrashed(),
             'reversalOf',
-        ]);
+        ])->loadExists('reversal');
 
         return response()->json([
             'data' => new StockMovementResource($stockMovement),
