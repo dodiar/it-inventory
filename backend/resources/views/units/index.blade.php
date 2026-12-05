@@ -42,7 +42,7 @@
                 <div class="table-responsive">
                     <table class="table table-vcenter card-table">
                         <thead>
-                            <tr><th>Kode</th><th>Nama Satuan</th><th>Simbol</th><th class="w-1">Aksi</th></tr>
+                            <tr><th>Kode</th><th>Nama Satuan</th><th>Simbol</th><th>Status</th><th class="w-1">Aksi</th></tr>
                         </thead>
                         <tbody>
                             @foreach ($rows as $row)
@@ -50,6 +50,7 @@
                                     <td class="fw-semibold">{{ $row->code }}</td>
                                     <td>{{ $row->name }}</td>
                                     <td>{{ $row->symbol ?? '-' }}</td>
+                                    <td><span class="badge {{ $row->is_active ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $row->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                                     <td>
                                         <div class="btn-list">
                                             @if (!$isTrash)
@@ -93,7 +94,9 @@
                 <div class="modal-body">
                     <div class="mb-3"><label class="form-label">Kode <span class="text-danger">*</span></label><input type="text" name="code" value="{{ old('_modal') === 'modal-create' ? old('code') : '' }}" class="form-control" required></div>
                     <div class="mb-3"><label class="form-label">Nama <span class="text-danger">*</span></label><input type="text" name="name" value="{{ old('_modal') === 'modal-create' ? old('name') : '' }}" class="form-control" required></div>
-                    <div class="mb-3"><label class="form-label">Simbol</label><input type="text" name="symbol" value="{{ old('_modal') === 'modal-create' ? old('symbol') : '' }}" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">Simbol <span class="text-danger">*</span></label><input type="text" name="symbol" value="{{ old('_modal') === 'modal-create' ? old('symbol') : '' }}" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Deskripsi</label><textarea name="description" class="form-control" rows="2">{{ old('_modal') === 'modal-create' ? old('description') : '' }}</textarea></div>
+                    <div class="mb-2"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" {{ old('_modal') === 'modal-create' ? (old('is_active') ? 'checked' : '') : 'checked' }}><span class="form-check-label">Aktif</span></label></div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
             </form>
@@ -112,15 +115,16 @@
                 <input type="hidden" name="_modal" value="modal-edit">
                 <div class="modal-header"><h5 class="modal-title">Edit Satuan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <div class="mb-3"><label class="form-label">Kode <span class="text-danger">*</span></label><input type="text" name="code" value="{{ old('code', $editing->code) }}" class="form-control" required></div>
-                    <div class="mb-3"><label class="form-label">Nama <span class="text-danger">*</span></label><input type="text" name="name" value="{{ old('name', $editing->name) }}" class="form-control" required></div>
-                    <div class="mb-3"><label class="form-label">Simbol</label><input type="text" name="symbol" value="{{ old('symbol', $editing->symbol) }}" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label">Kode <span class="text-danger">*</span></label><input type="text" name="code" value="{{ old('_modal') === 'modal-edit' ? old('code', $editing->code) : $editing->code }}" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Nama <span class="text-danger">*</span></label><input type="text" name="name" value="{{ old('_modal') === 'modal-edit' ? old('name', $editing->name) : $editing->name }}" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Simbol <span class="text-danger">*</span></label><input type="text" name="symbol" value="{{ old('_modal') === 'modal-edit' ? old('symbol', $editing->symbol) : $editing->symbol }}" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Deskripsi</label><textarea name="description" class="form-control" rows="2">{{ old('_modal') === 'modal-edit' ? old('description', $editing->description) : $editing->description }}</textarea></div>
+                    <div class="mb-2"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" {{ (old('_modal') === 'modal-edit' ? old('is_active', $editing->is_active) : $editing->is_active) ? 'checked' : '' }}><span class="form-check-label">Aktif</span></label></div>
                 </div>
                 <div class="modal-footer"><a href="{{ route('units.index') }}" class="btn me-auto">Batal</a><button type="submit" class="btn btn-primary">Simpan</button></div>
             </form>
         </div>
     </div>
 </div>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap?.Modal) new window.bootstrap.Modal(document.getElementById('modal-edit')).show(); });</script>
 @endif
 @endsection

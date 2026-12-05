@@ -45,8 +45,24 @@ class EmployeeWebController extends Controller
 
         return view('employees.index', [
             'rows' => $query->paginate(15)->withQueryString(),
-            'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
-            'locations' => Location::query()->where('is_active', true)->orderBy('name')->get(),
+            'departments' => Department::query()
+                ->where(function ($q) use ($editing): void {
+                    $q->where('is_active', true);
+                    if ($editing?->department_id) {
+                        $q->orWhere('id', $editing->department_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
+            'locations' => Location::query()
+                ->where(function ($q) use ($editing): void {
+                    $q->where('is_active', true);
+                    if ($editing?->home_location_id) {
+                        $q->orWhere('id', $editing->home_location_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
             'isTrash' => $isTrash,
             'editing' => $editing,
         ]);

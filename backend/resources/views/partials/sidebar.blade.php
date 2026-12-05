@@ -24,7 +24,11 @@
             </a>
         </h1>
 
-        <div class="navbar-nav flex-row d-lg-none">
+        <div class="navbar-nav flex-row d-lg-none align-items-center gap-2">
+            <button type="button" class="btn btn-icon btn-ghost-light btn-sm" title="Ganti Tema Light/Dark" data-theme-toggle>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="18" height="18" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" /></svg>
+            </button>
+            <span class="badge bg-azure-lt">{{ $roleCode }}</span>
             <form method="POST" action="{{ route('logout') }}" data-confirm-title="Keluar dari sistem?" data-confirm="Sesi Anda akan diakhiri." data-confirm-btn="Ya, Logout">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>

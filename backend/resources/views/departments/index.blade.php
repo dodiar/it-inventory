@@ -89,7 +89,7 @@
                 <div class="modal-body">
                     <div class="mb-3"><label class="form-label">Kode <span class="text-danger">*</span></label><input type="text" name="code" value="{{ old('_modal') === 'modal-create' ? old('code') : '' }}" class="form-control" required></div>
                     <div class="mb-3"><label class="form-label">Nama <span class="text-danger">*</span></label><input type="text" name="name" value="{{ old('_modal') === 'modal-create' ? old('name') : '' }}" class="form-control" required></div>
-                    <div class="mb-3"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" checked><span class="form-check-label">Aktif</span></label></div>
+                    <div class="mb-3"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" {{ old('_modal') === 'modal-create' ? (old('is_active') ? 'checked' : '') : 'checked' }}><span class="form-check-label">Aktif</span></label></div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
             </form>
@@ -117,6 +117,5 @@
         </div>
     </div>
 </div>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap?.Modal) new window.bootstrap.Modal(document.getElementById('modal-edit')).show(); });</script>
 @endif
 @endsection

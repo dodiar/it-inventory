@@ -25,11 +25,15 @@
         <div class="card">
             <div class="card-header">
                 <form method="GET" action="{{ route('reports.assets') }}" class="d-flex flex-wrap gap-2 w-100">
-                    <select name="status" class="form-select form-select-sm" style="width: 160px">
+                    <select name="status" class="form-select form-select-sm" style="width: 150px">
                         <option value="">Semua Status</option>
                         @foreach (['AVAILABLE', 'IN_USE', 'MAINTENANCE', 'RETIRED', 'LOST'] as $st)<option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ $st }}</option>@endforeach
                     </select>
-                    <select name="location_id" class="form-select form-select-sm" style="width: 180px">
+                    <select name="asset_condition" class="form-select form-select-sm" style="width: 150px">
+                        <option value="">Semua Kondisi</option>
+                        @foreach (['GOOD', 'FAIR', 'DAMAGED'] as $cond)<option value="{{ $cond }}" {{ request('asset_condition') === $cond ? 'selected' : '' }}>{{ $cond }}</option>@endforeach
+                    </select>
+                    <select name="location_id" class="form-select form-select-sm" style="width: 170px">
                         <option value="">Semua Lokasi</option>
                         @foreach ($locations as $l)<option value="{{ $l->id }}" {{ (string) request('location_id') === (string) $l->id ? 'selected' : '' }}>{{ $l->name }}</option>@endforeach
                     </select>

@@ -8,23 +8,41 @@ const toast = Swal.mixin({
     timerProgressBar: true,
 });
 
+function reopenModalFromDataset() {
+    const modalId = document.body.dataset.openModal;
+    if (!modalId || !window.bootstrap?.Modal) {
+        return;
+    }
+
+    const modalEl = document.getElementById(modalId);
+    if (modalEl) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
+
 function initFlashAlerts() {
     const { flashSuccess, flashError } = document.body.dataset;
 
     if (flashSuccess) {
         toast.fire({
             icon: 'success',
-            title: String(flashSuccess),
+            titleText: String(flashSuccess),
         });
     }
 
     if (flashError) {
         Swal.fire({
             icon: 'error',
-            title: 'Proses gagal',
+            titleText: 'Proses gagal',
             text: String(flashError),
+        }).then(() => {
+            reopenModalFromDataset();
         });
+
+        return true;
     }
+
+    return false;
 }
 
 function disableSubmitButtons(form) {
@@ -44,7 +62,7 @@ function initFormConfirmationAndSubmitGuard() {
             e.preventDefault();
 
             Swal.fire({
-                title: String(form.dataset.confirmTitle || 'Konfirmasi tindakan'),
+                titleText: String(form.dataset.confirmTitle || 'Konfirmasi tindakan'),
                 text: String(form.dataset.confirm || 'Apakah Anda yakin ingin melanjutkan?'),
                 icon: form.dataset.confirmIcon || 'warning',
                 showCancelButton: true,
@@ -74,15 +92,7 @@ function initFormConfirmationAndSubmitGuard() {
 }
 
 function initAutoReopenModal() {
-    const modalId = document.body.dataset.openModal;
-    if (!modalId || !window.bootstrap?.Modal) {
-        return;
-    }
-
-    const modalEl = document.getElementById(modalId);
-    if (modalEl) {
-        new window.bootstrap.Modal(modalEl).show();
-    }
+    reopenModalFromDataset();
 }
 
 function initThemeToggle() {
@@ -114,9 +124,11 @@ function initPasswordToggles() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    initFlashAlerts();
+    const hasErrorModal = initFlashAlerts();
     initFormConfirmationAndSubmitGuard();
-    initAutoReopenModal();
+    if (!hasErrorModal) {
+        initAutoReopenModal();
+    }
     initThemeToggle();
     initPasswordToggles();
 });

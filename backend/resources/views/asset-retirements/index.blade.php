@@ -20,6 +20,17 @@
         @include('partials.flash-and-errors')
 
         <div class="card">
+            <div class="card-header">
+                <form method="GET" action="{{ route('asset-retirements.index') }}" class="d-flex gap-2">
+                    <select name="retirement_type" class="form-select form-select-sm" style="width: 190px" onchange="this.form.submit()">
+                        <option value="">Semua Tipe Retirement</option>
+                        @foreach (['DISPOSED', 'SCRAPPED', 'DONATED', 'LOST'] as $rt)
+                            <option value="{{ $rt }}" {{ request('retirement_type') === $rt ? 'selected' : '' }}>{{ $rt }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
+
             @if ($rows->isEmpty())
                 @include('partials.empty-state', ['title' => 'Belum ada aset yang di-retire'])
             @else
@@ -54,10 +65,10 @@
             <div class="modal-header"><h5 class="modal-title">Catat Retirement Aset</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
                 <div class="alert alert-danger">Keputusan retirement bersifat final dan permanen.</div>
-                <div class="mb-3"><label class="form-label">Unit Aset (AVAILABLE) *</label><select name="asset_id" class="form-select" required><option value="">-- Pilih Aset --</option>@foreach ($availableAssets as $a)<option value="{{ $a->id }}">{{ $a->asset_tag }} - {{ $a->item?->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Tipe Retirement *</label><select name="retirement_type" class="form-select" required><option value="DISPOSED">DISPOSED</option><option value="SCRAPPED">SCRAPPED</option><option value="DONATED">DONATED</option><option value="LOST">LOST</option></select></div>
-                <div class="mb-3"><label class="form-label">Alasan *</label><textarea name="reason" class="form-control" rows="2" required></textarea></div>
-                <div class="mb-3"><label class="form-label">No Dokumen Persetujuan</label><input type="text" name="reference_no" class="form-control"></div>
+                <div class="mb-3"><label class="form-label">Unit Aset (AVAILABLE) *</label><select name="asset_id" class="form-select" required><option value="">-- Pilih Aset --</option>@foreach ($availableAssets as $a)<option value="{{ $a->id }}" {{ old('_modal') === 'modal-create' && (string) old('asset_id') === (string) $a->id ? 'selected' : '' }}>{{ $a->asset_tag }} - {{ $a->item?->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Tipe Retirement *</label><select name="retirement_type" class="form-select" required>@foreach (['DISPOSED', 'SCRAPPED', 'DONATED', 'LOST'] as $rt)<option value="{{ $rt }}" {{ (old('_modal') === 'modal-create' ? old('retirement_type', 'DISPOSED') : 'DISPOSED') === $rt ? 'selected' : '' }}>{{ $rt }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Alasan *</label><textarea name="reason" class="form-control" rows="2" required>{{ old('_modal') === 'modal-create' ? old('reason') : '' }}</textarea></div>
+                <div class="mb-3"><label class="form-label">No Dokumen Persetujuan</label><input type="text" name="reference_no" value="{{ old('_modal') === 'modal-create' ? old('reference_no') : '' }}" class="form-control"></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-danger">Simpan Retirement</button></div>
         </form>

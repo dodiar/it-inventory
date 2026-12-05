@@ -55,7 +55,24 @@ class ItemWebController extends Controller
         return view('items.index', [
             'rows' => $query->paginate(15)->withQueryString(),
             'categories' => Category::query()->orderBy('name')->get(),
-            'units' => Unit::query()->orderBy('name')->get(),
+            'activeCategories' => Category::query()
+                ->where(function ($q) use ($editing): void {
+                    $q->where('is_active', true);
+                    if ($editing?->category_id) {
+                        $q->orWhere('id', $editing->category_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
+            'units' => Unit::query()
+                ->where(function ($q) use ($editing): void {
+                    $q->where('is_active', true);
+                    if ($editing?->unit_id) {
+                        $q->orWhere('id', $editing->unit_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
             'isTrash' => $isTrash,
             'editing' => $editing,
         ]);

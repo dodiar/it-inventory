@@ -43,6 +43,15 @@ class CategoryWebController extends Controller
 
         return view('categories.index', [
             'rows' => $query->paginate(15)->withQueryString(),
+            'parentCategories' => Category::query()
+                ->where(function ($q) use ($editing): void {
+                    $q->where('is_active', true);
+                    if ($editing?->parent_id) {
+                        $q->orWhere('id', $editing->parent_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
             'isTrash' => $isTrash,
             'editing' => $editing,
         ]);

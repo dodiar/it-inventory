@@ -86,12 +86,12 @@
                         <label class="form-label">Role <span class="text-danger">*</span></label>
                         <select name="role_id" class="form-select" required>
                             @foreach ($roles as $role)
-                                <option value="{{ $role->id }}">{{ $role->code }} - {{ $role->name }}</option>
+                                <option value="{{ $role->id }}" {{ old('_modal') === 'modal-create' && (string) old('role_id') === (string) $role->id ? 'selected' : '' }}>{{ $role->code }} - {{ $role->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="mb-3"><label class="form-label">Password <span class="text-danger">*</span></label><input type="password" name="password" class="form-control" required></div>
-                    <div class="mb-2"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" checked><span class="form-check-label">Aktif</span></label></div>
+                    <div class="mb-2"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" {{ old('_modal') === 'modal-create' ? (old('is_active') ? 'checked' : '') : 'checked' }}><span class="form-check-label">Aktif</span></label></div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
             </form>
@@ -128,6 +128,5 @@
         </div>
     </div>
 </div>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap?.Modal) new window.bootstrap.Modal(document.getElementById('modal-edit')).show(); });</script>
 @endif
 @endsection

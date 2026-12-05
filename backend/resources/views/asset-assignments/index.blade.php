@@ -63,15 +63,17 @@
 @if ($canWrite)
 @foreach ($rows as $row)
     @if (!$row->returned_at)
-        <div class="modal modal-blur fade" id="modal-return-{{ $row->id }}" tabindex="-1">
+        @php $retModal = 'modal-return-' . $row->id; @endphp
+        <div class="modal modal-blur fade" id="{{ $retModal }}" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
                 <form method="POST" action="{{ route('asset-assignments.return', $row) }}" data-confirm-title="Konfirmasi Pengembalian" data-confirm="Aset {{ $row->asset?->asset_tag }} dikembalikan dari {{ $row->employee?->name }}?" data-confirm-btn="Ya, Return">
                     @csrf
+                    <input type="hidden" name="_modal" value="{{ $retModal }}">
                     <div class="modal-header"><h5 class="modal-title">Return {{ $row->asset?->asset_tag }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                     <div class="modal-body">
-                        <div class="mb-3"><label class="form-label">Lokasi Pengembalian *</label><select name="to_location_id" class="form-select" required><option value="">-- Pilih Lokasi --</option>@foreach ($locations as $loc)<option value="{{ $loc->id }}">{{ $loc->name }}</option>@endforeach</select></div>
-                        <div class="mb-3"><label class="form-label">Kondisi Kembali *</label><select name="return_condition" class="form-select" required><option value="GOOD">GOOD</option><option value="FAIR">FAIR</option><option value="DAMAGED">DAMAGED</option></select></div>
-                        <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+                        <div class="mb-3"><label class="form-label">Lokasi Pengembalian *</label><select name="to_location_id" class="form-select" required><option value="">-- Pilih Lokasi --</option>@foreach ($locations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === $retModal && (string) old('to_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                        <div class="mb-3"><label class="form-label">Kondisi Kembali *</label><select name="return_condition" class="form-select" required>@foreach (['GOOD', 'FAIR', 'DAMAGED'] as $c)<option value="{{ $c }}" {{ (old('_modal') === $retModal ? old('return_condition', 'GOOD') : 'GOOD') === $c ? 'selected' : '' }}>{{ $c }}</option>@endforeach</select></div>
+                        <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('_modal') === $retModal ? old('notes') : '' }}</textarea></div>
                     </div>
                     <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-success">Proses Return</button></div>
                 </form>
@@ -86,10 +88,10 @@
             @csrf <input type="hidden" name="_modal" value="modal-assign">
             <div class="modal-header"><h5 class="modal-title">Assign Aset ke Pegawai</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Unit Aset (AVAILABLE) *</label><select name="asset_id" class="form-select" required><option value="">-- Pilih Aset --</option>@foreach ($availableAssets as $a)<option value="{{ $a->id }}">{{ $a->asset_tag }} - {{ $a->item?->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Pegawai Penerima *</label><select name="employee_id" class="form-select" required><option value="">-- Pilih Pegawai --</option>@foreach ($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Kondisi Penyerahan</label><select name="issue_condition" class="form-select"><option value="GOOD">GOOD</option><option value="FAIR">FAIR</option><option value="DAMAGED">DAMAGED</option></select></div>
-                <div class="mb-3"><label class="form-label">No Berita Acara</label><input type="text" name="handover_ref" class="form-control"></div>
+                <div class="mb-3"><label class="form-label">Unit Aset (AVAILABLE) *</label><select name="asset_id" class="form-select" required><option value="">-- Pilih Aset --</option>@foreach ($availableAssets as $a)<option value="{{ $a->id }}" {{ old('_modal') === 'modal-assign' && (string) old('asset_id') === (string) $a->id ? 'selected' : '' }}>{{ $a->asset_tag }} - {{ $a->item?->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Pegawai Penerima *</label><select name="employee_id" class="form-select" required><option value="">-- Pilih Pegawai --</option>@foreach ($employees as $e)<option value="{{ $e->id }}" {{ old('_modal') === 'modal-assign' && (string) old('employee_id') === (string) $e->id ? 'selected' : '' }}>{{ $e->employee_code }} - {{ $e->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Kondisi Penyerahan</label><select name="issue_condition" class="form-select">@foreach (['GOOD', 'FAIR', 'DAMAGED'] as $c)<option value="{{ $c }}" {{ (old('_modal') === 'modal-assign' ? old('issue_condition', 'GOOD') : 'GOOD') === $c ? 'selected' : '' }}>{{ $c }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">No Berita Acara</label><input type="text" name="handover_ref" value="{{ old('_modal') === 'modal-assign' ? old('handover_ref') : '' }}" class="form-control"></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan Assignment</button></div>
         </form>

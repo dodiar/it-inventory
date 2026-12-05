@@ -112,8 +112,8 @@
                             <label class="form-label">Kategori <span class="text-danger">*</span></label>
                             <select name="category_id" class="form-select" required>
                                 <option value="">-- Pilih --</option>
-                                @foreach ($categories as $cat)
-                                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                @foreach ($activeCategories as $cat)
+                                    <option value="{{ $cat->id }}" {{ old('_modal') === 'modal-create' && (string) old('category_id') === (string) $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -122,7 +122,7 @@
                             <select name="unit_id" class="form-select" required>
                                 <option value="">-- Pilih --</option>
                                 @foreach ($units as $unit)
-                                    <option value="{{ $unit->id }}">{{ $unit->code }} - {{ $unit->name }}</option>
+                                    <option value="{{ $unit->id }}" {{ old('_modal') === 'modal-create' && (string) old('unit_id') === (string) $unit->id ? 'selected' : '' }}>{{ $unit->code }} - {{ $unit->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -131,18 +131,18 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Mode Pelacakan <span class="text-danger">*</span></label>
                             <select name="tracking_mode" class="form-select" required>
-                                <option value="SERIALIZED">SERIALIZED (Unit Fisik)</option>
-                                <option value="QUANTITY">QUANTITY (Stok Gudang)</option>
+                                <option value="SERIALIZED" {{ old('_modal') === 'modal-create' && old('tracking_mode') === 'SERIALIZED' ? 'selected' : '' }}>SERIALIZED (Unit Fisik)</option>
+                                <option value="QUANTITY" {{ old('_modal') === 'modal-create' && old('tracking_mode') === 'QUANTITY' ? 'selected' : '' }}>QUANTITY (Stok Gudang)</option>
                             </select>
                         </div>
-                        <div class="col-md-6 mb-3"><label class="form-label">Min Stok (QUANTITY)</label><input type="number" step="0.001" min="0" name="min_stock" value="{{ old('_modal') === 'modal-create' ? old('min_stock', 0) : 0 }}" class="form-control"></div>
+                        <div class="col-md-6 mb-3"><label class="form-label">Min Stok (QUANTITY)</label><input type="number" step="1" min="0" name="min_stock" value="{{ old('_modal') === 'modal-create' ? old('min_stock', 0) : 0 }}" class="form-control"></div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3"><label class="form-label">Merek</label><input type="text" name="brand" value="{{ old('_modal') === 'modal-create' ? old('brand') : '' }}" class="form-control"></div>
                         <div class="col-md-6 mb-3"><label class="form-label">Model</label><input type="text" name="model" value="{{ old('_modal') === 'modal-create' ? old('model') : '' }}" class="form-control"></div>
                     </div>
                     <div class="mb-3"><label class="form-label">Deskripsi</label><textarea name="description" class="form-control" rows="2">{{ old('_modal') === 'modal-create' ? old('description') : '' }}</textarea></div>
-                    <div class="mb-2"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" checked><span class="form-check-label">Aktif</span></label></div>
+                    <div class="mb-2"><input type="hidden" name="is_active" value="0"><label class="form-check"><input type="checkbox" name="is_active" value="1" class="form-check-input" {{ old('_modal') === 'modal-create' ? (old('is_active') ? 'checked' : '') : 'checked' }}><span class="form-check-label">Aktif</span></label></div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
             </form>
@@ -167,7 +167,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Kategori <span class="text-danger">*</span></label>
                             <select name="category_id" class="form-select" required>
-                                @foreach ($categories as $cat)
+                                @foreach ($activeCategories as $cat)
                                     <option value="{{ $cat->id }}" {{ (string) old('category_id', $editing->category_id) === (string) $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                                 @endforeach
                             </select>
@@ -189,7 +189,7 @@
                                 <option value="QUANTITY" {{ old('tracking_mode', $editing->tracking_mode) === 'QUANTITY' ? 'selected' : '' }}>QUANTITY</option>
                             </select>
                         </div>
-                        <div class="col-md-6 mb-3"><label class="form-label">Min Stok</label><input type="number" step="0.001" min="0" name="min_stock" value="{{ old('min_stock', $editing->min_stock) }}" class="form-control"></div>
+                        <div class="col-md-6 mb-3"><label class="form-label">Min Stok</label><input type="number" step="1" min="0" name="min_stock" value="{{ old('min_stock', $editing->min_stock) }}" class="form-control"></div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3"><label class="form-label">Merek</label><input type="text" name="brand" value="{{ old('brand', $editing->brand) }}" class="form-control"></div>
@@ -203,6 +203,5 @@
         </div>
     </div>
 </div>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap?.Modal) new window.bootstrap.Modal(document.getElementById('modal-edit')).show(); });</script>
 @endif
 @endsection

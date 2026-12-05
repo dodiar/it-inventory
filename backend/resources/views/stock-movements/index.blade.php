@@ -90,15 +90,17 @@
 @if ($canWrite)
 @foreach ($rows as $row)
     @if (!$row->reversal_exists && !$row->reversal_of_movement_id)
-        <div class="modal modal-blur fade" id="modal-reverse-{{ $row->id }}" tabindex="-1">
+        @php $revModal = 'modal-reverse-' . $row->id; @endphp
+        <div class="modal modal-blur fade" id="{{ $revModal }}" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <form method="POST" action="{{ route('stock-movements.reverse', $row) }}" data-confirm-title="Konfirmasi Reversal" data-confirm="Jurnal pembalik akan dibuat untuk {{ $row->movement_no }}." data-confirm-btn="Ya, Reverse">
                         @csrf
+                        <input type="hidden" name="_modal" value="{{ $revModal }}">
                         <div class="modal-header"><h5 class="modal-title">Reverse {{ $row->movement_no }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                         <div class="modal-body">
                             <p class="text-secondary">Transaksi <strong>{{ $row->movement_no }}</strong> ({{ $row->movement_type }}, jumlah {{ $row->quantity }}) akan dibuatkan jurnal pembalik.</p>
-                            <div class="mb-3"><label class="form-label">Alasan Pembatalan <span class="text-danger">*</span></label><textarea name="reason" class="form-control" rows="2" required></textarea></div>
+                            <div class="mb-3"><label class="form-label">Alasan Pembatalan <span class="text-danger">*</span></label><textarea name="reason" class="form-control" rows="2" required>{{ old('_modal') === $revModal ? old('reason') : '' }}</textarea></div>
                         </div>
                         <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-danger">Proses Reversal</button></div>
                     </form>
@@ -115,11 +117,11 @@
             @csrf <input type="hidden" name="_modal" value="modal-receipt">
             <div class="modal-header"><h5 class="modal-title">Catat Barang Masuk (Receipt)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}" {{ old('item_id') == $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Lokasi Tujuan *</label><select name="to_location_id" class="form-select" required><option value="">-- Pilih Gudang --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('to_location_id') == $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="{{ old('quantity', 1) }}" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">No Referensi</label><input type="text" name="reference_no" value="{{ old('reference_no') }}" class="form-control"></div>
-                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('notes') }}</textarea></div>
+                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}" {{ old('_modal') === 'modal-receipt' && (string) old('item_id') === (string) $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Lokasi Tujuan *</label><select name="to_location_id" class="form-select" required><option value="">-- Pilih Gudang --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === 'modal-receipt' && (string) old('to_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="{{ old('_modal') === 'modal-receipt' ? old('quantity', 1) : 1 }}" class="form-control" required></div>
+                <div class="mb-3"><label class="form-label">No Referensi</label><input type="text" name="reference_no" value="{{ old('_modal') === 'modal-receipt' ? old('reference_no') : '' }}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('_modal') === 'modal-receipt' ? old('notes') : '' }}</textarea></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-success">Simpan Receipt</button></div>
         </form>
@@ -133,12 +135,12 @@
             @csrf <input type="hidden" name="_modal" value="modal-issue">
             <div class="modal-header"><h5 class="modal-title">Catat Barang Keluar (Issue)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}" {{ old('item_id') == $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Lokasi Sumber *</label><select name="from_location_id" class="form-select" required><option value="">-- Pilih Gudang --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('from_location_id') == $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Pegawai Penerima *</label><select name="employee_id" class="form-select" required><option value="">-- Pilih Pegawai --</option>@foreach ($employees as $emp)<option value="{{ $emp->id }}" {{ old('employee_id') == $emp->id ? 'selected' : '' }}>{{ $emp->employee_code }} - {{ $emp->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="{{ old('quantity', 1) }}" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">No Referensi</label><input type="text" name="reference_no" value="{{ old('reference_no') }}" class="form-control"></div>
-                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('notes') }}</textarea></div>
+                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}" {{ old('_modal') === 'modal-issue' && (string) old('item_id') === (string) $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Lokasi Sumber *</label><select name="from_location_id" class="form-select" required><option value="">-- Pilih Gudang --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === 'modal-issue' && (string) old('from_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Pegawai Penerima (Opsional)</label><select name="employee_id" class="form-select"><option value="">-- Umum / Tanpa Pegawai --</option>@foreach ($employees as $emp)<option value="{{ $emp->id }}" {{ old('_modal') === 'modal-issue' && (string) old('employee_id') === (string) $emp->id ? 'selected' : '' }}>{{ $emp->employee_code }} - {{ $emp->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="{{ old('_modal') === 'modal-issue' ? old('quantity', 1) : 1 }}" class="form-control" required></div>
+                <div class="mb-3"><label class="form-label">No Referensi</label><input type="text" name="reference_no" value="{{ old('_modal') === 'modal-issue' ? old('reference_no') : '' }}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('_modal') === 'modal-issue' ? old('notes') : '' }}</textarea></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-warning">Simpan Issue</button></div>
         </form>
@@ -152,12 +154,12 @@
             @csrf <input type="hidden" name="_modal" value="modal-transfer">
             <div class="modal-header"><h5 class="modal-title">Transfer Stok Antar Gudang</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}">{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Dari Gudang *</label><select name="from_location_id" class="form-select" required><option value="">-- Pilih Asal --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}">{{ $loc->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Ke Gudang *</label><select name="to_location_id" class="form-select" required><option value="">-- Pilih Tujuan --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}">{{ $loc->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="1" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">No Referensi</label><input type="text" name="reference_no" class="form-control"></div>
-                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}" {{ old('_modal') === 'modal-transfer' && (string) old('item_id') === (string) $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Dari Gudang *</label><select name="from_location_id" class="form-select" required><option value="">-- Pilih Asal --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === 'modal-transfer' && (string) old('from_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Ke Gudang *</label><select name="to_location_id" class="form-select" required><option value="">-- Pilih Tujuan --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === 'modal-transfer' && (string) old('to_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="{{ old('_modal') === 'modal-transfer' ? old('quantity', 1) : 1 }}" class="form-control" required></div>
+                <div class="mb-3"><label class="form-label">No Referensi</label><input type="text" name="reference_no" value="{{ old('_modal') === 'modal-transfer' ? old('reference_no') : '' }}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('_modal') === 'modal-transfer' ? old('notes') : '' }}</textarea></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-info">Simpan Transfer</button></div>
         </form>
@@ -171,11 +173,11 @@
             @csrf <input type="hidden" name="_modal" value="modal-adjustment">
             <div class="modal-header"><h5 class="modal-title">Penyesuaian Stok (Adjustment)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}">{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Lokasi Gudang *</label><select name="location_id" class="form-select" required><option value="">-- Pilih Gudang --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}">{{ $loc->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Arah Penyesuaian *</label><select name="direction" class="form-select" required><option value="IN">IN (Tambah Stok)</option><option value="OUT">OUT (Kurangi Stok)</option></select></div>
-                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="1" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">Catatan / Alasan *</label><textarea name="notes" class="form-control" rows="2" required></textarea></div>
+                <div class="mb-3"><label class="form-label">Barang (QUANTITY) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih --</option>@foreach ($quantityItems as $it)<option value="{{ $it->id }}" {{ old('_modal') === 'modal-adjustment' && (string) old('item_id') === (string) $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Lokasi Gudang *</label><select name="location_id" class="form-select" required><option value="">-- Pilih Gudang --</option>@foreach ($stockLocations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === 'modal-adjustment' && (string) old('location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Arah Penyesuaian *</label><select name="direction" class="form-select" required><option value="IN" {{ old('_modal') === 'modal-adjustment' && old('direction') === 'IN' ? 'selected' : '' }}>IN (Tambah Stok)</option><option value="OUT" {{ old('_modal') === 'modal-adjustment' && old('direction') === 'OUT' ? 'selected' : '' }}>OUT (Kurangi Stok)</option></select></div>
+                <div class="mb-3"><label class="form-label">Jumlah *</label><input type="number" step="0.001" min="0.001" name="quantity" value="{{ old('_modal') === 'modal-adjustment' ? old('quantity', 1) : 1 }}" class="form-control" required></div>
+                <div class="mb-3"><label class="form-label">Catatan / Alasan *</label><textarea name="notes" class="form-control" rows="2" required>{{ old('_modal') === 'modal-adjustment' ? old('notes') : '' }}</textarea></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan Adjustment</button></div>
         </form>

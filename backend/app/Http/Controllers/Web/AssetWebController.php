@@ -11,6 +11,7 @@ use App\Models\AssetMovement;
 use App\Models\Employee;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\MaintenanceTicket;
 use App\Services\Assets\AssetRegistrationService;
 use App\Services\Assets\AssetSoftDeleteService;
 use App\Services\Assets\AssetTransferService;
@@ -85,6 +86,8 @@ class AssetWebController extends Controller
     {
         $this->authorize('view', $asset);
 
+        $canViewTrashedTickets = auth()->user()?->can('viewTrashed', MaintenanceTicket::class) ?? false;
+
         $asset->load([
             'item' => fn ($q) => $q->withTrashed()->with(['category', 'unit']),
             'currentLocation' => fn ($q) => $q->withTrashed(),
@@ -92,7 +95,7 @@ class AssetWebController extends Controller
             'activeAssignment.employee' => fn ($q) => $q->withTrashed(),
             'assignments' => fn ($q) => $q->with(['employee' => fn ($eq) => $eq->withTrashed()])->latest('issued_at')->latest('id'),
             'movements' => fn ($q) => $q->with(['fromLocation' => fn ($lq) => $lq->withTrashed(), 'toLocation' => fn ($lq) => $lq->withTrashed()])->latest('moved_at')->latest('id'),
-            'maintenanceTickets' => fn ($q) => $q->withTrashed()->latest('reported_at')->latest('id'),
+            'maintenanceTickets' => fn ($q) => ($canViewTrashedTickets ? $q->withTrashed() : $q)->latest('reported_at')->latest('id'),
             'retirement.approvedBy' => fn ($q) => $q->withTrashed(),
         ]);
 

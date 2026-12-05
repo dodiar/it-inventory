@@ -96,8 +96,8 @@
             @csrf <input type="hidden" name="_modal" value="modal-create">
             <div class="modal-header"><h5 class="modal-title">Buka Tiket Maintenance</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Unit Aset (AVAILABLE) *</label><select name="asset_id" class="form-select" required><option value="">-- Pilih Aset --</option>@foreach ($availableAssets as $a)<option value="{{ $a->id }}">{{ $a->asset_tag }} - {{ $a->item?->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Deskripsi Keluhan *</label><textarea name="issue_description" class="form-control" rows="3" required></textarea></div>
+                <div class="mb-3"><label class="form-label">Unit Aset (AVAILABLE) *</label><select name="asset_id" class="form-select" required><option value="">-- Pilih Aset --</option>@foreach ($availableAssets as $a)<option value="{{ $a->id }}" {{ old('_modal') === 'modal-create' && (string) old('asset_id') === (string) $a->id ? 'selected' : '' }}>{{ $a->asset_tag }} - {{ $a->item?->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Deskripsi Keluhan *</label><textarea name="issue_description" class="form-control" rows="3" required>{{ old('_modal') === 'modal-create' ? old('issue_description') : '' }}</textarea></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-warning">Buka Tiket</button></div>
         </form>
@@ -115,21 +115,20 @@
                 <div class="mb-3">
                     <label class="form-label">Status Baru *</label>
                     <select name="status" class="form-select" required>
-                        @if ($editing->status === 'OPEN')<option value="IN_PROGRESS">IN_PROGRESS</option>@endif
-                        <option value="RESOLVED" selected>RESOLVED</option>
-                        <option value="CANCELLED">CANCELLED</option>
+                        @if ($editing->status === 'OPEN')<option value="IN_PROGRESS" {{ (old('_modal') === 'modal-edit' ? old('status', 'RESOLVED') : 'RESOLVED') === 'IN_PROGRESS' ? 'selected' : '' }}>IN_PROGRESS</option>@endif
+                        <option value="RESOLVED" {{ (old('_modal') === 'modal-edit' ? old('status', 'RESOLVED') : 'RESOLVED') === 'RESOLVED' ? 'selected' : '' }}>RESOLVED</option>
+                        <option value="CANCELLED" {{ (old('_modal') === 'modal-edit' ? old('status', 'RESOLVED') : 'RESOLVED') === 'CANCELLED' ? 'selected' : '' }}>CANCELLED</option>
                     </select>
                 </div>
                 <div class="row">
-                    <div class="col-md-6 mb-3"><label class="form-label">Biaya Perbaikan</label><input type="number" min="0" step="0.01" name="cost" value="{{ old('cost', $editing->cost) }}" class="form-control"></div>
-                    <div class="col-md-6 mb-3"><label class="form-label">Kondisi Aset Akhir</label><select name="asset_condition" class="form-select"><option value="GOOD">GOOD</option><option value="FAIR">FAIR</option><option value="DAMAGED">DAMAGED</option></select></div>
+                    <div class="col-md-6 mb-3"><label class="form-label">Biaya Perbaikan</label><input type="number" min="0" step="0.01" name="cost" value="{{ old('_modal') === 'modal-edit' ? old('cost', $editing->cost) : $editing->cost }}" class="form-control"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label">Kondisi Aset Akhir</label><select name="asset_condition" class="form-select">@foreach (['GOOD', 'FAIR', 'DAMAGED'] as $c)<option value="{{ $c }}" {{ (old('_modal') === 'modal-edit' ? old('asset_condition', 'GOOD') : 'GOOD') === $c ? 'selected' : '' }}>{{ $c }}</option>@endforeach</select></div>
                 </div>
-                <div class="mb-3"><label class="form-label">Catatan Teknisi</label><textarea name="resolution_note" class="form-control" rows="2">{{ old('resolution_note', $editing->resolution_note) }}</textarea></div>
+                <div class="mb-3"><label class="form-label">Catatan Teknisi</label><textarea name="resolution_note" class="form-control" rows="2">{{ old('_modal') === 'modal-edit' ? old('resolution_note', $editing->resolution_note) : $editing->resolution_note }}</textarea></div>
             </div>
             <div class="modal-footer"><a href="{{ route('maintenance-tickets.index') }}" class="btn me-auto">Batal</a><button type="submit" class="btn btn-primary">Simpan</button></div>
         </form>
     </div></div>
 </div>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap?.Modal) new window.bootstrap.Modal(document.getElementById('modal-edit')).show(); });</script>
 @endif
 @endsection

@@ -44,6 +44,12 @@
                                 <option value="{{ $cond }}" {{ request('asset_condition') === $cond ? 'selected' : '' }}>{{ $cond }}</option>
                             @endforeach
                         </select>
+                        <select name="current_location_id" class="form-select form-select-sm" style="width: 170px">
+                            <option value="">Semua Lokasi</option>
+                            @foreach ($locations as $loc)
+                                <option value="{{ $loc->id }}" {{ (string) request('current_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>
+                            @endforeach
+                        </select>
                     @endif
                     <input type="search" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 210px" placeholder="Cari asset tag / serial...">
                     <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
@@ -113,19 +119,19 @@
             @csrf <input type="hidden" name="_modal" value="modal-create">
             <div class="modal-header"><h5 class="modal-title">Registrasi Aset Baru</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-3"><label class="form-label">Item (SERIALIZED) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih Item --</option>@foreach ($serializedItems as $it)<option value="{{ $it->id }}">{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Lokasi Awal</label><select name="current_location_id" class="form-select"><option value="">-- Pilih Lokasi --</option>@foreach ($locations as $loc)<option value="{{ $loc->id }}">{{ $loc->name }}</option>@endforeach</select></div>
-                <div class="mb-3"><label class="form-label">Asset Tag *</label><input type="text" name="asset_tag" value="{{ old('asset_tag') }}" class="form-control" required></div>
-                <div class="mb-3"><label class="form-label">Serial Number</label><input type="text" name="serial_number" value="{{ old('serial_number') }}" class="form-control"></div>
+                <div class="mb-3"><label class="form-label">Item (SERIALIZED) *</label><select name="item_id" class="form-select" required><option value="">-- Pilih Item --</option>@foreach ($serializedItems as $it)<option value="{{ $it->id }}" {{ old('_modal') === 'modal-create' && (string) old('item_id') === (string) $it->id ? 'selected' : '' }}>{{ $it->sku }} - {{ $it->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Lokasi Awal</label><select name="current_location_id" class="form-select"><option value="">-- Pilih Lokasi --</option>@foreach ($locations as $loc)<option value="{{ $loc->id }}" {{ old('_modal') === 'modal-create' && (string) old('current_location_id') === (string) $loc->id ? 'selected' : '' }}>{{ $loc->name }}</option>@endforeach</select></div>
+                <div class="mb-3"><label class="form-label">Asset Tag *</label><input type="text" name="asset_tag" value="{{ old('_modal') === 'modal-create' ? old('asset_tag') : '' }}" class="form-control" required></div>
+                <div class="mb-3"><label class="form-label">Serial Number</label><input type="text" name="serial_number" value="{{ old('_modal') === 'modal-create' ? old('serial_number') : '' }}" class="form-control"></div>
                 <div class="row">
-                    <div class="col-md-6 mb-3"><label class="form-label">Kondisi</label><select name="asset_condition" class="form-select"><option value="GOOD">GOOD</option><option value="FAIR">FAIR</option><option value="DAMAGED">DAMAGED</option></select></div>
-                    <div class="col-md-6 mb-3"><label class="form-label">Harga Perolehan</label><input type="number" step="0.01" min="0" name="acquisition_cost" class="form-control"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label">Kondisi</label><select name="asset_condition" class="form-select">@foreach (['GOOD', 'FAIR', 'DAMAGED'] as $cond)<option value="{{ $cond }}" {{ (old('_modal') === 'modal-create' ? old('asset_condition', 'GOOD') : 'GOOD') === $cond ? 'selected' : '' }}>{{ $cond }}</option>@endforeach</select></div>
+                    <div class="col-md-6 mb-3"><label class="form-label">Harga Perolehan</label><input type="number" step="0.01" min="0" name="acquisition_cost" value="{{ old('_modal') === 'modal-create' ? old('acquisition_cost') : '' }}" class="form-control"></div>
                 </div>
                 <div class="row">
-                    <div class="col-md-6 mb-3"><label class="form-label">Tgl Perolehan</label><input type="date" name="acquisition_date" class="form-control"></div>
-                    <div class="col-md-6 mb-3"><label class="form-label">Batas Garansi</label><input type="date" name="warranty_until" class="form-control"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label">Tgl Perolehan</label><input type="date" name="acquisition_date" value="{{ old('_modal') === 'modal-create' ? old('acquisition_date') : '' }}" class="form-control"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label">Batas Garansi</label><input type="date" name="warranty_until" value="{{ old('_modal') === 'modal-create' ? old('warranty_until') : '' }}" class="form-control"></div>
                 </div>
-                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+                <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('_modal') === 'modal-create' ? old('notes') : '' }}</textarea></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
         </form>
@@ -156,6 +162,5 @@
         </form>
     </div></div>
 </div>
-<script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap?.Modal) new window.bootstrap.Modal(document.getElementById('modal-edit')).show(); });</script>
 @endif
 @endsection

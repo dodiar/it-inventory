@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Employee;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\MaintenanceTicket;
 use App\Models\Role;
 use App\Models\StockBalance;
 use App\Models\User;
@@ -17,6 +18,12 @@ use Tests\TestCase;
 class BladeWebUiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
 
     public function test_guest_is_redirected_to_login_and_login_page_renders_tabler_layout(): void
     {
@@ -205,6 +212,67 @@ class BladeWebUiTest extends TestCase
         $csv = $this->get('/reports/stock?format=csv');
         $csv->assertStatus(200);
         $this->assertStringContainsString('text/csv', (string) $csv->headers->get('Content-Type'));
+    }
+
+    public function test_modal_reopen_on_business_conflict_and_nullable_employee_issue(): void
+    {
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $item = Item::factory()->quantity()->create();
+        $warehouse = Location::factory()->stockLocation()->create();
+
+        StockBalance::factory()->create([
+            'item_id' => $item->id,
+            'location_id' => $warehouse->id,
+            'quantity' => 5,
+        ]);
+
+        $this->actingAs($staff);
+
+        $this->from('/stock-movements')
+            ->followingRedirects()
+            ->post('/stock-issues', [
+                '_modal' => 'modal-issue',
+                'item_id' => $item->id,
+                'from_location_id' => $warehouse->id,
+                'quantity' => 50,
+            ])
+            ->assertStatus(200)
+            ->assertSee('data-open-modal="modal-issue"', false);
+
+        // Issue without employee_id succeeds because employee_id is nullable
+        $this->post('/stock-issues', [
+            'item_id' => $item->id,
+            'from_location_id' => $warehouse->id,
+            'quantity' => 2,
+        ])->assertRedirect('/stock-movements')
+            ->assertSessionHas('success');
+
+        $this->assertSame('3.000', StockBalance::query()->where('item_id', $item->id)->where('location_id', $warehouse->id)->value('quantity'));
+    }
+
+    public function test_non_admin_does_not_see_trashed_maintenance_tickets_on_asset_detail(): void
+    {
+        $admin = $this->createUserWithRole('ADMIN');
+        $staff = $this->createUserWithRole('IT_STAFF');
+        $asset = Asset::factory()->create();
+
+        $trashedTicket = MaintenanceTicket::factory()->create([
+            'asset_id' => $asset->id,
+            'ticket_no' => 'MNT-TRASH-999',
+            'status' => 'OPEN',
+        ]);
+        $trashedTicket->delete();
+
+        $this->actingAs($staff)
+            ->get("/assets/{$asset->id}")
+            ->assertStatus(200)
+            ->assertDontSee('MNT-TRASH-999');
+
+        $this->actingAs($admin)
+            ->get("/assets/{$asset->id}")
+            ->assertStatus(200)
+            ->assertSee('MNT-TRASH-999')
+            ->assertSee('Trashed');
     }
 
     private function createUserWithRole(string $code, string $name = 'Test User'): User

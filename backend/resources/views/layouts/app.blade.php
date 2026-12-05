@@ -16,7 +16,7 @@
 <body
     data-flash-success="{{ session('success') }}"
     data-flash-error="{{ session('error') }}"
-    data-open-modal="{{ $errors->any() ? old('_modal') : '' }}"
+    data-open-modal="{{ ($errors->any() || session('error')) ? old('_modal') : (isset($editing) ? 'modal-edit' : '') }}"
 >
     <div class="page">
         @include('partials.sidebar')
