@@ -57,7 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(['message' => $e->getMessage()], 409);
             }
 
-            return null;
+            return back()->withInput()->with('error', $e->getMessage());
         });
 
         $exceptions->render(function (TokenMismatchException $e, Request $request) {

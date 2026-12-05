@@ -15,7 +15,11 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user === null) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
+            return redirect()->guest(route('login'));
         }
 
         if (! $user->is_active || $user->trashed()) {
@@ -30,9 +34,13 @@ class EnsureUserIsActive
                 $request->session()->regenerateToken();
             }
 
-            return response()->json([
-                'message' => 'Akun tidak aktif atau telah dihapus.',
-            ], 403);
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Akun tidak aktif atau telah dihapus.',
+                ], 403);
+            }
+
+            return redirect()->route('login')->with('error', 'Akun tidak aktif atau telah dihapus.');
         }
 
         return $next($request);
