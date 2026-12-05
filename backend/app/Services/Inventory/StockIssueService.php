@@ -39,6 +39,6 @@ class StockIssueService extends BaseInventoryTransactionService
             $this->auditMovement('STOCK_ISSUE', $movement, $actor);
 
             return $movement->load(['item', 'sourceLocation', 'employee', 'createdBy']);
-        });
+        }, 3);
     }
 }

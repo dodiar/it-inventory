@@ -1,11 +1,10 @@
-# IT Inventory — Backend REST API
+# IT Inventory Management System
 
-Sistem manajemen inventaris dan aset IT berbasis Laravel REST API (API-first) dengan database MySQL.
+Sistem manajemen inventaris dan aset IT berbasis Laravel 13 (**Web Blade UI + REST API `/api/v1`**) dengan database MySQL 8.4, Tabler UI, dan SweetAlert2.
 
 ## Struktur Repository
 
-- `backend/` — Aplikasi Laravel 13 REST API (`/api/v1`)
-- `frontend/` — Aplikasi SPA Vue 3 + Vite + Tabler UI + SweetAlert2
+- `backend/` — Aplikasi Laravel 13 terpadu (Blade Web UI, Vite assets, REST API `/api/v1`, migrations, tests)
 - `docs/` — Dokumentasi spesifikasi, kontrak OpenAPI (`openapi.yaml`), dan laporan hasil uji
 - `postman/` — Collection & environment Postman untuk pengujian API
 
@@ -14,6 +13,7 @@ Sistem manajemen inventaris dan aset IT berbasis Laravel REST API (API-first) de
 - **PHP** `8.3+` dengan ekstensi: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `hash`, `mbstring`, `openssl`, `pcre`, `pdo`, `pdo_mysql`, `session`, `tokenizer`, `xml`, `zip`
 - **Composer** `2.x`
 - **MySQL** `8.4 LTS` (InnoDB, `utf8mb4`)
+- **Node.js** `20.18+` & **NPM** `10+`
 - **Git**
 
 > **Catatan Windows (Laragon / XAMPP):**
@@ -22,7 +22,7 @@ Sistem manajemen inventaris dan aset IT berbasis Laravel REST API (API-first) de
 > $env:PATH = "C:\laragon\bin\php\php-8.3.16-Win32-vs16-x64;C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin;" + $env:PATH
 > ```
 
-## Setup Lokal Backend
+## Setup Lokal
 
 1. **Siapkan database & user MySQL non-root:**
    ```sql
@@ -39,12 +39,14 @@ Sistem manajemen inventaris dan aset IT berbasis Laravel REST API (API-first) de
    FLUSH PRIVILEGES;
    ```
 
-2. **Install dependency & konfigurasi `.env`:**
+2. **Install dependency PHP & Node, lalu konfigurasi `.env`:**
    ```powershell
    cd backend
    composer install
    Copy-Item .env.example .env
    php artisan key:generate
+   npm install
+   npm run build
    ```
 
 3. **Sesuaikan koneksi database di `backend/.env`:**
@@ -58,51 +60,32 @@ Sistem manajemen inventaris dan aset IT berbasis Laravel REST API (API-first) de
    ```
    *(Jangan pernah commit file `backend/.env` ke Git.)*
 
-4. **Jalankan migrasi bawaan & verifikasi koneksi database:**
+4. **Jalankan migrasi & seeder awal:**
    ```powershell
    php artisan config:clear
-   php artisan db:show
    php artisan migrate
+   php artisan db:seed --class=MasterDataSeeder
    ```
 
-## Menjalankan Server & Smoke Check
+## Menjalankan Aplikasi
 
 ```powershell
 cd backend
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Endpoint verifikasi awal:
-- `GET http://127.0.0.1:8000/up` — Health check bawaan Laravel
-- `GET http://127.0.0.1:8000/api/v1/health` — Health check API v1
+- Buka **http://127.0.0.1:8000** di browser untuk mengakses **Blade Web UI**.
+- Akun default hasil `MasterDataSeeder`:
+  - **Email:** `admin@itinventory.local`
+  - **Password:** `password` *(atau nilai `SEED_ADMIN_PASSWORD` di `.env`)*
+- Untuk mode pengembangan CSS/JS dengan hot-reload: jalankan `npm run dev` di terminal terpisah di dalam `backend/`.
 
 ## Testing & Code Style
 
 ```powershell
 cd backend
-php artisan route:list --path=api
+npm run build
+php artisan route:list
 php artisan test
 .\vendor\bin\pint --test
-```
-
-## Setup & Menjalankan Frontend (Vue 3 + Vite)
-
-Prasyarat: **Node.js `20.18+`** (`npm 10+`).
-
-```powershell
-cd frontend
-Copy-Item .env.example .env
-npm install
-npm run dev
-```
-
-> **Penting (Sanctum SPA Cookie & CSRF):**
-> Pastikan hostname frontend dan backend seragam (misal `http://localhost:5173` dan `http://localhost:8000` dengan `php artisan serve --host=localhost --port=8000`). Jangan mencampur `localhost` dengan `127.0.0.1` agar cookie sesi dan `XSRF-TOKEN` terkirim pada domain yang sama.
-
-### Testing & Build Frontend
-
-```powershell
-cd frontend
-npm run test -- --run
-npm run build
 ```
